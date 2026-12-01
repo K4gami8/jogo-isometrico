@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Projeto Alpha — protótipo isométrico</title>
+    <meta name="theme-color" content="#192120" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="movement.js" defer></script>
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <main class="game-shell">
+      <header>
+        <div><p class="eyebrow">PROTÓTIPO JOGÁVEL · 01</p><h1>Projeto Alpha</h1></div>
+        <span class="badge"><i></i> Ambiente de teste</span>
+      </header>
+      <section class="viewport" aria-label="Área do jogo">
+        <canvas id="game" tabindex="0" aria-label="Jogo isométrico. Clique ou toque no terreno para mover. R retorna ao centro. Escape interrompe o movimento."></canvas>
+        <div class="map-label">TERRENO 12 × 12 <span>ESPAÇO DELIMITADO</span></div>
+        <div class="coordinates" id="coordinates" aria-hidden="true">X 6.0 / Y 6.0</div>
+      </section>
+      <footer>
+        <div class="instructions"><span><b>Clique no terreno</b> para mover</span><span><kbd>Esc</kbd> parar</span><span><kbd>R</kbd> voltar ao centro</span></div>
+        <p>Sem arte. Só espaço e movimento.</p>
+      </footer>
+    </main>
+  </body>
+</html>
