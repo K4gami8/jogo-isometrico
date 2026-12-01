@@ -254,26 +254,41 @@
     const center = project(marker.x, marker.y);
     const radius = reducedMotion ? .3 : 1.05 * (1 - ease) + .16;
     const parabola = reducedMotion ? 0 : 4 * p * (1 - p);
-    const bend = .38 * parabola;
     const alpha = p > .75 ? (1 - p) / .25 : 1;
     ctx.save();
     ctx.transform(tileWidth / 2, tileHeight / 2, -tileWidth / 2, tileHeight / 2, center.x, center.y);
     ctx.globalAlpha = alpha; ctx.strokeStyle = '#baff83'; ctx.lineWidth = .035;
     ctx.beginPath(); ctx.arc(0, 0, .18 + p * .06, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
-    for (let i = 0; i < 4; i++) {
+    // Cada seta é uma fita curva no plano radial/vertical, e não uma hélice no chão.
+    // Projetar também a altura deixa a cauda elevada e a ponta dobrada para o centro.
+    const directions = [0, 1, 2, 3].sort((a, b) => {
+      const depth = i => Math.cos(i * Math.PI / 2) + Math.sin(i * Math.PI / 2);
+      return depth(a) - depth(b);
+    });
+    for (const i of directions) {
       ctx.save();
-      // A trajetória sobe e desce uma única vez: 4p(1-p), sem repetição.
-      ctx.transform(tileWidth / 2, tileHeight / 2, -tileWidth / 2, tileHeight / 2, center.x, center.y - parabola * 14);
-      ctx.rotate(i * Math.PI / 2);
-      ctx.translate(radius, bend); ctx.rotate(Math.atan2(bend, radius));
-      ctx.globalAlpha = alpha; ctx.fillStyle = '#8eff47'; ctx.strokeStyle = '#d6ffa9'; ctx.lineWidth = .018;
-      ctx.shadowColor = '#7aff3c'; ctx.shadowBlur = reducedMotion ? 0 : 8;
-      // Ponta dirigida ao centro e cauda curva, no plano isométrico do chão.
-      ctx.beginPath(); ctx.moveTo(-.16, 0); ctx.lineTo(.10, -.19); ctx.lineTo(.065, -.065);
-      ctx.quadraticCurveTo(.35, -.22, .52, -.04); ctx.lineTo(.47, .06);
-      ctx.quadraticCurveTo(.28, -.08, .085, .055); ctx.lineTo(.19, .12); ctx.closePath();
-      ctx.fill(); ctx.stroke(); ctx.restore();
+      const angle = i * Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
+      const point = (radial, lateral, elevation) => {
+        const x = c * (radius + radial) - s * lateral;
+        const y = s * (radius + radial) + c * lateral;
+        return { x: center.x + (x - y) * tileWidth / 2,
+          y: center.y + (x + y) * tileHeight / 2 - elevation * tileWidth * .65 - parabola * 9 };
+      };
+      const move = q => ctx.moveTo(q.x, q.y), line = q => ctx.lineTo(q.x, q.y);
+      const curve = (a, b) => ctx.quadraticCurveTo(a.x, a.y, b.x, b.y);
+      ctx.globalAlpha = alpha; ctx.fillStyle = i < 2 ? '#a4ff5e' : '#78ef35';
+      ctx.strokeStyle = '#d3ff9e'; ctx.lineWidth = .65;
+      ctx.shadowColor = '#7aff3c'; ctx.shadowBlur = reducedMotion ? 0 : 5;
+      ctx.beginPath(); move(point(.55, -.06, .65));
+      curve(point(.48, -.06, .10), point(.10, -.06, .06));
+      line(point(.18, -.20, .09)); line(point(-.16, 0, 0)); line(point(.18, .20, .09));
+      line(point(.10, .06, .06)); curve(point(.48, .06, .10), point(.55, .06, .65));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Reflexo na parte elevada reforça a dobra tridimensional da fita.
+      ctx.shadowBlur = 0; ctx.strokeStyle = '#e4ffc480'; ctx.lineWidth = .8;
+      ctx.beginPath(); move(point(.53, 0, .60)); curve(point(.46, 0, .13), point(.15, 0, .08)); ctx.stroke();
+      ctx.restore();
     }
   }
   function drawWorld() {
