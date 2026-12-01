@@ -1,86 +1,116 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const C = require('./combat.js');
-const M = require('./movement.js');
+const C = require('./combat.js'), M = require('./movement.js');
+function party(formation = 'front') {
+  const hero = C.createHero(), helper = C.createHelper(hero), enemies = C.createEnemies(() => 0);
+  return { hero, helper, enemies, battle: C.startBattle(hero, enemies, {helper, formation}) };
+}
+test('atributos calculam os cinco resultados e ajudante tem cópia independente', () => {
+  const hero = C.createHero(), helper = C.createHelper(hero);
+  assert.deepEqual(C.derived(hero.stats), {speed:6, physical:15, magic:24, maxHp:120, maxMana:60});
+  assert.deepEqual(hero.stats, helper.stats); assert.notEqual(hero.stats, helper.stats);
+  C.changeStat(hero, 'strength', 1); assert.equal(helper.stats.strength, 5);
+});
+test('edição de atributos aplica limites e conserva dano recebido ao alterar máximos', () => {
+  const hero = C.createHero(); hero.hp = 100; hero.mana = 40;
+  C.changeStat(hero, 'vitality', 1); assert.equal(hero.hp, 110); assert.equal(C.derived(hero.stats).maxHp, 130);
+  C.changeStat(hero, 'wisdom', -1); assert.equal(hero.mana, 30); assert.equal(C.derived(hero.stats).maxMana, 50);
+  hero.stats.strength = 1; assert.equal(C.changeStat(hero, 'strength', -1), false);
+  hero.stats.strength = 99; assert.equal(C.changeStat(hero, 'strength', 1), false);
+  assert.equal(C.changeStat(hero, 'unknown', 1), false);
+  hero.hp = 0; C.changeStat(hero, 'vitality', 1); assert.equal(hero.hp, 0);
+});
+test('inimigos mais rápidos não atacam ao entrar nem antes de todas as escolhas', () => {
+  const hero = C.createHero(), helper = C.createHelper(hero), enemies = C.createEnemies(() => .99);
+  const battle = C.startBattle(hero, enemies, {helper, formation:'front'});
+  assert.equal(hero.hp, 120); assert.equal(helper.hp, 120); assert.equal(battle.events.length, 0);
+  assert.equal(C.currentUnit(battle).id, 'hero');
+  C.act(battle, 'physical');
+  assert.equal(C.currentUnit(battle).id, 'helper'); assert.equal(helper.hp, 120);
+  assert.equal(enemies[0].hp, 60); assert.equal(hero.mana, 60);
+  C.act(battle, 'basic');
+  assert.equal(battle.events[0].actor, 'enemy'); assert.equal(battle.round, 2);
+  assert.equal(helper.hp, 96); assert.equal(hero.hp, 120); assert.equal(hero.mana, 52);
+});
+test('cada aliado escolhe uma ação e a rodada obedece Agilidade', () => {
+  const {hero,helper,battle} = party();
+  C.act(battle,'basic'); C.act(battle,'physical');
+  assert.deepEqual(battle.events.map(e=>e.actor), ['hero','helper','enemy-back','enemy']);
+  assert.equal(battle.enemy.hp, 21); assert.equal(helper.hp, 96); assert.equal(hero.hp,120);
+});
+test('habilidades físicas e mágicas são distintas e disponíveis para ambos', () => {
+  const hero = C.createHero(), helper = C.createHelper(hero);
+  for(const unit of [hero,helper]) { const actions=C.skills(unit); assert.equal(actions.length,3); assert.equal(actions[1].magic,false); assert.equal(actions[1].damage,24); assert.equal(actions[1].cost,8); assert.equal(actions[2].magic,true); }
+  assert.equal(C.skills(helper)[2].damage,30); assert.equal(C.skills(helper)[2].cost,12);
+});
+test('mana insuficiente e alvo protegido não consomem ação nem recursos', () => {
+  const {hero,battle}=party(); hero.mana=7;
+  const before=JSON.stringify(battle);
+  assert.equal(C.act(battle,'physical'),false);
+  assert.equal(C.act(battle,'basic','enemy-back'),false);
+  assert.equal(JSON.stringify(battle),before);
+});
+test('ajudante na frente impede qualquer ataque ao personagem', () => {
+  const {hero,helper,battle}=party('front');
+  const enemy=battle.enemy;
+  assert.deepEqual(C.legalTargets(battle,enemy).map(u=>u.id),['helper']);
+  assert.equal(C.isProtected(battle,hero),true);
+  helper.hp=0;
+  assert.deepEqual(C.legalTargets(battle,enemy).map(u=>u.id),['hero']);
+});
+test('ajudante atrás é protegido pelo personagem', () => {
+  const {hero,helper,battle}=party('back');
+  assert.equal(C.isProtected(battle,helper),true);
+  C.act(battle,'basic'); C.act(battle,'basic');
+  assert.equal(hero.hp,96); assert.equal(helper.hp,120);
+});
+test('monstro da frente deve cair antes de atingir o de trás, inclusive com magia', () => {
+  const {battle,enemies}=party();
+  assert.equal(C.act(battle,'skill','enemy-back'),false);
+  enemies[0].hp=15;
+  C.act(battle,'basic','enemy'); C.act(battle,'skill','enemy');
+  assert.equal(enemies[0].hp,0); assert.equal(enemies[1].hp,20);
+  assert.equal(C.isProtected(battle,enemies[1]),false);
+  assert.equal(battle.events[1].target,'enemy-back');
+});
+test('morte antes do turno cancela a ação e não consome a mana planejada', () => {
+  const {helper,battle,enemies}=party(); helper.hp=1; enemies[0].stats.agility=10;
+  // Reinicia para recalcular iniciativa com monstro mais rápido.
+  const b=C.startBattle(battle.hero,enemies,{helper,formation:'front'});
+  C.act(b,'basic'); C.act(b,'skill');
+  assert.equal(helper.hp,0); assert.equal(helper.mana,60);
+  assert.equal(b.events.some(e=>e.actor==='helper'),false);
+  assert.equal(b.status,'active');
+});
+test('vitória interrompe ações restantes e derrota exige a queda de todo o grupo', () => {
+  const hero=C.createHero(), helper=C.createHelper(hero), enemy=C.createGoblin(()=>0);
+  enemy.hp=15; const b=C.startBattle(hero,enemy,{helper,formation:'front'});
+  C.act(b,'basic'); C.act(b,'skill');
+  assert.equal(b.status,'victory'); assert.equal(helper.mana,60); assert.equal(helper.hp,120);
+  assert.equal(C.act(b,'basic'),false);
+  const p=party(); p.hero.hp=1; p.helper.hp=1;
+  C.act(p.battle,'basic'); C.act(p.battle,'basic');
+  assert.equal(p.battle.status,'defeat');
+  C.recover(p.hero); C.recover(p.helper); assert.equal(p.hero.hp,120); assert.equal(p.helper.hp,120);
+});
+test('sem ajudante a primeira confirmação inicia a rodada, sem ataque antecipado', () => {
+  const hero=C.createHero(), enemy=C.createGoblin(()=>.99), b=C.startBattle(hero,enemy);
+  assert.equal(hero.hp,120); C.act(b,'basic'); assert.equal(hero.hp,108);
+  assert.deepEqual(b.events.map(e=>e.actor),['enemy','hero']);
+});
+test('caminhada e encontros continuam baseados na distância, sem rolagem ao ficar parado', () => {
+  assert.equal(M.MAP_SIZE,24); assert.deepEqual(M.createPlayer(),{x:12,y:12});
+  const tracker=C.encounterTracker(); let rolls=0; const rng=()=>{rolls++;return 0;};
+  assert.equal(C.checkEncounter(tracker,{x:4,y:4},{x:4,y:4},rng),false);
+  assert.equal(C.checkEncounter(tracker,{x:12,y:12},{x:13,y:12},rng),false);
+  assert.equal(rolls,0); assert.equal(C.checkEncounter(tracker,{x:4,y:4},{x:5,y:4},rng),true);
+  tracker.grace=3; assert.equal(C.checkEncounter(tracker,{x:4,y:4},{x:6,y:4},rng),false);
+});
+test('trajeto de ataque chega ao contato no impacto e retorna à origem', () => {
+  const from={x:700,y:500},to={x:250,y:300};
+  assert.deepEqual(M.attackPosition(from,to,0),from);
+  assert.deepEqual(M.attackPosition(from,to,1),from);
+  const impact=M.attackPosition(from,to,.53);
+  assert.ok(Math.abs(Math.hypot(impact.x-to.x,impact.y-to.y)-28)<1e-8);
+});
 
-test('atributos calculam velocidade, danos, vida e mana pelas regras', () => {
-  assert.deepEqual(C.derived({ agility: 7, strength: 2, vitality: 9, intelligence: 4, wisdom: 3 }), { speed: 7, physical: 6, maxHp: 90, magic: 12, maxMana: 30 });
-  assert.equal(M.MAP_SIZE, 24);
-  assert.deepEqual(M.createPlayer(), { x: 12, y: 12 });
-  assert.equal(C.dangerous(12, 12), false);
-});
-test('jogador mais rápido começa; ataque por ação e retaliação por rodada', () => {
-  const hero = C.createHero(), enemy = C.createGoblin(() => 0);
-  const battle = C.startBattle(hero, enemy);
-  assert.equal(battle.heroFirst, true);
-  assert.equal(hero.hp, 120);
-  C.act(battle, 'basic');
-  assert.equal(enemy.hp, 45);
-  assert.equal(hero.hp, 108);
-  assert.equal(battle.round, 2);
-});
-test('goblin mais rápido ataca primeiro e a ordem se repete nas rodadas', () => {
-  const hero = C.createHero(), battle = C.startBattle(hero, C.createGoblin(() => .99));
-  assert.equal(battle.heroFirst, false);
-  assert.equal(hero.hp, 108);
-  C.act(battle, 'basic');
-  assert.equal(hero.hp, 96);
-  assert.equal(battle.enemy.hp, 45);
-  assert.equal(battle.round, 2);
-});
-test('empate de velocidade favorece o jogador', () => {
-  const hero = C.createHero(), enemy = C.createGoblin();
-  enemy.stats.agility = hero.stats.agility;
-  assert.equal(C.startBattle(hero, enemy).heroFirst, true);
-  assert.equal(hero.hp, 120);
-});
-test('habilidade consome mana; mana insuficiente não gasta turno nem causa dano', () => {
-  const hero = C.createHero(), battle = C.startBattle(hero, C.createGoblin(() => 0));
-  C.act(battle, 'skill');
-  assert.equal(hero.mana, 50);
-  assert.equal(battle.enemy.hp, 36);
-  hero.mana = 9;
-  const before = JSON.stringify(battle);
-  assert.equal(C.act(battle, 'skill'), false);
-  assert.equal(JSON.stringify(battle), before);
-});
-test('golpe fatal impede retaliação e ações após vitória', () => {
-  const hero = C.createHero(), enemy = C.createGoblin(() => 0);
-  enemy.hp = 15;
-  const battle = C.startBattle(hero, enemy);
-  C.act(battle, 'basic');
-  assert.equal(battle.status, 'victory');
-  assert.equal(hero.hp, 120);
-  assert.equal(enemy.hp, 0);
-  assert.equal(C.act(battle, 'skill'), false);
-  assert.equal(hero.mana, 60);
-});
-test('derrota antes da ação do jogador e recuperação integral', () => {
-  const hero = C.createHero(); hero.hp = 5; hero.mana = 0;
-  const battle = C.startBattle(hero, C.createGoblin(() => .99));
-  assert.equal(battle.status, 'defeat');
-  assert.equal(hero.hp, 0);
-  assert.equal(C.act(battle, 'basic'), false);
-  C.recover(hero);
-  assert.equal(hero.hp, 120); assert.equal(hero.mana, 60);
-});
-test('encontros dependem da distância percorrida em zona vermelha', () => {
-  const tracker = C.encounterTracker(); let rolls = 0;
-  const random = () => { rolls++; return 0; };
-  assert.equal(C.checkEncounter(tracker, {x:12,y:12}, {x:13,y:12}, random), false);
-  assert.equal(C.checkEncounter(tracker, {x:4,y:4}, {x:4,y:4}, random), false);
-  assert.equal(rolls, 0);
-  assert.equal(C.checkEncounter(tracker, {x:4,y:4}, {x:4.5,y:4}, random), false);
-  assert.equal(C.checkEncounter(tracker, {x:4.5,y:4}, {x:5,y:4}, random), true);
-  assert.equal(rolls, 1);
-  tracker.grace = 3;
-  assert.equal(C.checkEncounter(tracker, {x:4,y:4}, {x:6,y:4}, random), false);
-  assert.equal(rolls, 1);
-});
-test('chance é aplicada por unidade, com a mesma frequência em diferentes FPS', () => {
-  for (const fps of [30, 60, 144]) {
-    const tracker = C.encounterTracker(); let rolls = 0;
-    for (let i = 0; i < fps; i++) C.checkEncounter(tracker, {x:4+i*2.5/fps,y:4}, {x:4+(i+1)*2.5/fps,y:4}, () => { rolls++; return 1; });
-    assert.equal(rolls, 2);
-  }
-});

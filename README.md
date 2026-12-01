@@ -1,73 +1,76 @@
 # Projeto Alpha — jogo 2D isométrico
 
-## Interface de jogo
+Protótipo em HTML, CSS e JavaScript, sem dependências ou artes externas. Personagens e monstros são retângulos.
 
-O cenário ocupa toda a janela, com câmera acompanhando o personagem. Vida e mana ficam no canto superior esquerdo; mapa e tela cheia no superior direito; registro no inferior esquerdo; descanso e atributos no inferior direito. O botão ⛶ solicita tela cheia real quando o navegador permite.
+## Jogar
 
-O clique cria quatro setas verdes animadas apontando para o destino. As setas usam os mesmos eixos e a mesma projeção 2:1 do chão, acompanhando a câmera até o personagem chegar. A preferência de movimento reduzido do sistema simplifica as animações.
+Abra `index.html` no navegador ou execute `node server.cjs` e acesse http://localhost:8000.
 
-Os encontros abrem uma arena no próprio cenário: goblin à esquerda, aventureiro à direita, barras sobre as posições e ações na parte inferior. Ataques físicos têm avanço e retorno, a Faísca tem um projétil e o dano aparece sobre o alvo. Os comandos ficam bloqueados durante a sequência de ações. As regras de atributos e iniciativa permanecem as mesmas. Clique no goblin, use os botões ou as teclas **1** (básico) e **2** (Faísca).
+- Clique no chão para caminhar; Esc interrompe a caminhada.
+- Cada clique válido cria quatro setas verdes curvas. Elas fazem uma única trajetória parabólica em direção ao círculo central, no plano isométrico, e desaparecem após 0,9 segundo, mesmo durante a caminhada.
+- R ou Descansar retorna ao centro e recupera vida e mana de todo o grupo, fora de combate.
+- O cenário ocupa a janela; o botão ⛶ solicita tela cheia real quando disponível.
+- O mapa tem 24 × 24 unidades e três zonas vermelhas. Nelas, cada unidade percorrida tem 22% de chance de encontro. Ficar parado não gera encontros. Após uma batalha, há três unidades de proteção.
 
-Abra `index.html` em um navegador moderno. Não há dependências nem instalação.
+## Atributos
 
-## Controles
+Abra Atributos no canto inferior direito. Os botões − e + permitem ajustar livremente os valores de 1 a 99 fora de combate, sem limite de pontos neste protótipo.
 
-- **Clique esquerdo ou toque no terreno:** caminhar até o destino; um novo clique muda o trajeto.
-- **Esc:** parar.
-- **R / Descansar no centro:** retornar ao centro e recuperar vida e mana fora de combate.
-- Cliques fora do terreno são ignorados.
-
-## Estrutura
-
-- `index.html`: interface e canvas.
-- `style.css`: apresentação responsiva.
-- `movement.js`: estado inicial, velocidade e colisão com as bordas do terreno.
-- `game.js`: projeção isométrica, desenho, entrada e loop de animação.
-
-O terreno possui 24 × 24 unidades, com projeção isométrica 2:1. O personagem é um retângulo, sem sprites ou recursos externos. O clique passa pela projeção inversa para obter o destino no terreno. A movimentação usa o tempo entre quadros, mantém velocidade uniforme e para no destino sem ultrapassá-lo. As bordas possuem margem de colisão. Como não há obstáculos, o percurso é uma linha reta; A* pode ser adicionado quando o mapa tiver obstáculos.
-
-## Encontros, atributos e combate
-
-Três zonas vermelhas têm 22% de chance de encontro com um goblin a cada unidade percorrida dentro delas. Ficar parado não gera encontros. Após um combate, há três unidades de deslocamento de proteção. O centro é seguro.
-
-Abra **Atributos** na barra inferior direita para consultar os valores iniciais e os resultados:
-
-| Atributo | Valor inicial | Regra |
+| Atributo | Inicial | Regra |
 | --- | --- | --- |
-| Agilidade | 6 | 1 ponto = 1 de velocidade |
-| Força | 5 | 1 ponto = 3 de dano físico |
-| Vitalidade | 12 | 1 ponto = 10 de vida |
-| Inteligência | 8 | 1 ponto = 3 de dano mágico |
-| Sabedoria | 6 | 1 ponto = 10 de mana |
+| Agilidade | 6 | 1 ponto = 1 velocidade |
+| Força | 5 | 1 ponto = 3 dano físico |
+| Vitalidade | 12 | 1 ponto = 10 vida |
+| Inteligência | 8 | 1 ponto = 3 dano mágico |
+| Sabedoria | 6 | 1 ponto = 10 mana |
 
-Os atributos ainda são fixos; não há níveis ou distribuição de pontos. O personagem começa com 120 de vida e 60 de mana. O goblin tem 60 de vida, 12 de dano físico e velocidade de 4 a 8.
+Alterar Vitalidade ou Sabedoria altera a reserva e ajusta o recurso atual pela diferença, preservando o dano ou a mana já gasta. Os ajustes não ressuscitam um aliado caído; descanse para recuperá-lo.
 
-Em cada rodada, quem tem mais velocidade age primeiro. Empates favorecem o jogador. Clique no goblin ou em **Ataque básico** para causar dano físico. **Faísca arcana** causa 24 de dano mágico e custa 10 de mana; mana insuficiente desabilita a habilidade sem consumir turno. O inimigo age automaticamente na sua vez. Um golpe fatal encerra a luta antes de outra ação. Movimento, descanso e retorno ao centro ficam bloqueados durante a luta.
+## Ajudante e formação
 
-Depois da vitória, continue explorando com os recursos restantes ou descanse no centro. Na derrota, retorne ao centro com vida e mana restauradas. Os combatentes continuam representados por retângulos. Não há inventário, rede ou persistência.
+O menu Ajudante permite ativar/desativar o acompanhante, editar seus cinco atributos e colocá-lo à frente ou atrás. Ele começa com os mesmos valores do personagem, em uma cópia independente. As configurações ficam bloqueadas durante o combate.
 
-`combat.js` concentra as regras. Para executar os testes:
+Quem estiver vivo na frente protege todos os aliados da mesma linha atrás dele. A regra bloqueia qualquer ataque, inclusive mágico, e vale também para monstros. Os encontros têm um goblin guarda na frente (60 PV) e um batedor atrás (50 PV). Quando a frente cai, a retaguarda fica exposta.
 
-```powershell
-node --test combat.test.cjs game.test.cjs
-```
+A derrota ocorre quando todos os aliados caem. Se o personagem cair e o ajudante sobreviver, o ajudante continua lutando; após vencer, o grupo retorna ao centro para recuperar o personagem.
 
-## Instalação pelo navegador
+## Escolher antes de atacar
 
-O manifesto e o service worker preparam o projeto como PWA. Hospede em HTTPS ou use localhost para habilitar cache offline após a primeira carga e instalação pelo menu de um navegador compatível. A oferta de instalação varia por navegador. Abrir por `file://` permite jogar, mas não ativa instalação ou cache offline. Não há instalador `.exe` nesta versão. O ícone SVG contém apenas o retângulo do personagem.
+Nenhum inimigo ataca ao entrar na arena. Primeiro escolha a ação do personagem e depois a do ajudante, se estiver presente e vivo. Só após todas as escolhas a rodada inteira é executada em ordem decrescente de Agilidade. Empates favorecem os aliados; entre aliados empatados, o personagem age antes.
 
-Para servir localmente, com Node.js instalado:
+Um ator que cair antes da própria ação não ataca nem gasta mana. Se o alvo planejado já tiver caído, a ação busca o próximo alvo permitido pela formação. A vitória interrompe as ações restantes.
 
-```powershell
-node server.cjs
-```
+| Ator | Ação | Dano | Mana |
+| --- | --- | --- | --- |
+| Ambos | Ataque básico | Força × 3 | 0 |
+| Personagem | Golpe poderoso | ⌈dano físico × 1,6⌉ | 8 |
+| Personagem | Faísca arcana | Inteligência × 3 | 10 |
+| Ajudante | Golpe guardião | ⌈dano físico × 1,6⌉ | 8 |
+| Ajudante | Pulso arcano | ⌈dano mágico × 1,25⌉ | 12 |
 
-Abra http://localhost:8000. Ao publicar alterações, incremente a versão do cache em `sw.js`.
+Clique no inimigo permitido para preparar um ataque básico. Use os botões ou as teclas 1 (básico), 2 (habilidade física), 3 (habilidade mágica). As habilidades usam o alvo permitido da frente.
 
-## Referências pesquisadas
+Cada atacante caminha até a distância de contato do alvo, executa o golpe e retorna à própria posição. A vida muda no impacto e os comandos ficam bloqueados durante toda a sequência. A preferência de movimento reduzido simplifica as animações.
 
-- [PokéBonk oficial](https://pokebonk.com/): jogo de navegador que requer JavaScript e WebGL.
-- [Aplicativo oficial do PokéBonk](https://github.com/CharcherGit/pokebonk-app/releases): as notas do autor informam que o aplicativo carrega o jogo de pokebonk.com com a mesma conta e progresso. A base web é compartilhada pela distribuição em aplicativo.
-- [Tales of Solaria](https://talesofsolaria.co.uk/games/): o site do autor apresenta RPGs que rodam no navegador. Não foi possível confirmar que esse é o mesmo projeto referido como Contos de Solaria, nem confirmar a ferramenta usada para desenvolver ambas as referências.
+## Estrutura e testes
 
-Este protótipo usa Canvas 2D, sem engine ou dependências. Uma distribuição desktop futura pode empacotar a base web em Electron ou Tauri; a PWA atual permite instalação pelo próprio navegador.
+- `movement.js`: limites, conversão de clique com câmera e trajeto de ataque.
+- `combat.js`: atributos, habilidades, formação, escolha de ações e execução das rodadas.
+- `game.js`: câmera, canvas, HUD, entrada, animações e integração.
+- `index.html` e `style.css`: interface sobre o mundo.
+- `combat.test.cjs` e `game.test.cjs`: regras e fluxo integrado.
+
+Execute `node --test combat.test.cjs game.test.cjs`.
+
+Não há persistência, multiplayer, inventário ou progressão de níveis. Recarregar reinicia os ajustes e os recursos.
+
+## Instalação no navegador
+
+O manifesto e o service worker preparam uma PWA. Em HTTPS ou localhost, navegadores compatíveis oferecem instalação e cache offline após a primeira carga. Abrir por file:// permite jogar, mas não ativa essas funções. Não há instalador .exe. Incremente a versão do cache em `sw.js` ao publicar alterações.
+
+## Referências
+
+- [PokéBonk](https://pokebonk.com/) e [notas do aplicativo oficial](https://github.com/CharcherGit/pokebonk-app/releases): distribuição de uma base de jogo web.
+- [Tales of Solaria](https://talesofsolaria.co.uk/games/): RPGs de navegador; não foi confirmado se corresponde à referência mencionada como Contos de Solaria.
+- Magic Campus: referências visuais fornecidas pelo usuário para a disposição da interface e da arena. Sem copiar sprites ou artes.
+

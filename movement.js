@@ -31,7 +31,15 @@
     return false;
   }
 
-  const api = { MAP_SIZE, PLAYER_RADIUS, SPEED, createPlayer, screenToWorld, destination, moveTo };
+  function attackPosition(start, target, progress) {
+    const distance = Math.hypot(target.x - start.x, target.y - start.y);
+    const contact = Math.max(0, distance - 28) / Math.max(1, distance);
+    const p = Math.max(0, Math.min(1, progress));
+    const phase = p < .43 ? p / .43 : p <= .66 ? 1 : (1 - p) / .34;
+    const eased = phase * phase * (3 - 2 * phase);
+    return { x: start.x + (target.x - start.x) * contact * eased, y: start.y + (target.y - start.y) * contact * eased };
+  }
+  const api = { MAP_SIZE, PLAYER_RADIUS, SPEED, createPlayer, screenToWorld, destination, moveTo, attackPosition };
   root.IsoMovement = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(globalThis);

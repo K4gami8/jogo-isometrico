@@ -9,6 +9,10 @@ button:focus-visible { outline: 2px solid #f1d399; outline-offset: 3px; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none; cursor: crosshair; }
 .panel { position: absolute; background: linear-gradient(140deg, #172b25eb, #10231deb); border: 1px solid var(--edge); border-radius: 6px; box-shadow: 0 4px 20px #0004, inset 0 0 0 2px #10221d75; backdrop-filter: blur(8px); }
 .hero-hud { top: max(18px, env(safe-area-inset-top)); left: max(18px, env(safe-area-inset-left)); display: flex; gap: 10px; padding: 9px; width: 260px; pointer-events: none; }
+.helper-hud { top: 104px; left: 18px; width: 210px; padding: 9px 12px; pointer-events: none; }
+.helper-hud span { font-size: 11px; color: #abd3d7; }
+.helper-hud progress { height: 5px; margin: 6px 0; }
+.helper-hud small { font-size: 9px; color: #aac0b3; }
 .portrait { display: grid; place-items: center; width: 48px; background: #253b2e; border: 1px solid #a48e5e; flex-shrink: 0; }
 .portrait i { display: block; width: 14px; height: 30px; background: #e9c786; }
 .hero-vitals { flex: 1; min-width: 0; }
@@ -64,6 +68,29 @@ h2 { font-size: 21px; font-weight: 500; margin: 0; color: #ead8b0; }
 .enemy-label:not(:disabled):hover { filter: brightness(1.4); }
 .hero-label { pointer-events: none; }
 .action-bar { bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 5px; padding: 6px; max-width: 40vw; }
+.action-owner { position: absolute; left: 0; bottom: calc(100% + 6px); width: 100%; text-align: center; font-size: 11px; color: #f4d8a2; text-shadow: 0 1px 4px #000; }
+.action-bar #skill-description { display: none; }
+.physical-slot { border-color: #c89163; background: linear-gradient(#72503a, #443623); }
+.actor-label.protected { color: #bcc7b5; }
+.actor-label.choosing > span { color: #fff2a4; }
+.actor-label.choosing > span::before { content: '▸ '; }
+.actor-label em { display: none; }
+.attributes-panel dl { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 15px 12px; margin: 20px 0; }
+.attributes-panel dt { margin: 0; }
+.attributes-panel dt small { display: block; margin-top: 3px; font-size: 9px; }
+.attributes-panel dd { display: flex; align-items: center; gap: 9px; margin: 0; }
+.attributes-panel dd span { min-width: 20px; text-align: center; color: #eed4a1; }
+.attributes-panel dd button, .formation-controls button { border: 1px solid #8a9c6977; background: #2b4231; border-radius: 3px; padding: 4px 9px; }
+.attributes-panel dd button { width: 30px; height: 30px; padding: 0; font-size: 18px; }
+.formation-controls { display: flex; gap: 8px; margin-top: 12px; }
+.formation-controls button { flex: 1; font-size: 12px; padding: 9px; }
+.formation-controls button[aria-pressed="true"] { color: #ffe2a5; border-color: #d9bd79; background: #555234; }
+.helper-enabled { font-size: 12px; display: flex; align-items: center; gap: 8px; }
+.attributes-panel { width: min(360px, calc(100% - 36px)); }
+.event-panel { width: min(300px, 29vw); }
+@media(max-width:900px) { .turn-banner { top: 20px; width: 260px; } .hero-hud { width: 210px; } .world-hud { width: 160px; } .action-bar { max-width: 44vw; } .helper-hud { width: 180px; } }
+@media(max-width:650px) { .turn-banner { top: 172px; width: 235px; padding: 8px; } .hero-hud { width: 190px; } .helper-hud { left: 10px; top: 96px; width: 175px; } .action-bar { bottom: 95px; left: 50%; transform: translateX(-50%); max-width: 94vw; } .action-slot { min-width: 78px; } .is-battle .event-panel { bottom: 10px; width: 40vw; max-width: 40vw; } .bottom-menu button { min-width: 55px; padding: 6px; } .is-battle #battle-log { max-height: 60px; } .attributes-panel { max-height: calc(100dvh - 125px); } }
+@media(max-height:500px) and (min-width:651px) { .helper-hud { top: 100px; padding: 6px 9px; } .turn-banner { width: 230px; } .action-slot { min-width: 66px; padding: 5px; } }
 .action-slot { position: relative; display: grid; justify-items: center; min-width: 68px; padding: 7px 10px; border: 1px solid #b6aa6b77; border-radius: 3px; background: linear-gradient(#415435, #263b2b); }
 .action-slot:not(:disabled):hover { border-color: #f1d490; background: #4d6741; }
 .action-slot kbd { position: absolute; top: 3px; left: 4px; font-size: 8px; color: #bbca9d; }

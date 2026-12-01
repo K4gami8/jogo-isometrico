@@ -22,6 +22,7 @@
       <div class="vital mana"><progress id="hero-mana-bar" aria-label="Mana" max="60" value="60"></progress><span id="hero-mana">60 / 60</span></div>
     </div>
   </section>
+  <section class="helper-hud panel" id="helper-hud" aria-label="Estado do ajudante"><span id="helper-hud-title">Ajudante · Frente</span><progress id="helper-health" aria-label="Vida do ajudante" max="120" value="120"></progress><small id="helper-hp"></small></section>
   <section class="world-hud panel" aria-label="Informações do mapa">
     <div class="world-title"><span id="scene-name">Campos de Alpha</span><button id="fullscreen" aria-label="Alternar tela cheia" title="Tela cheia">⛶</button></div>
     <div id="zone-status">Área segura</div><div id="coordinates" aria-hidden="true">X 12.0 / Y 12.0</div>
@@ -30,7 +31,9 @@
   <section class="turn-banner panel" id="turn-banner" hidden aria-live="polite"><span class="eyebrow">COMBATE EM TURNOS</span><h1 id="turn-status"></h1><p id="turn-order"></p></section>
   <div id="combat-labels" hidden>
     <div id="battle-hero" class="actor-label hero-label"><span>Aventureiro</span><progress id="battle-hero-health" aria-label="Vida do aventureiro" max="120" value="120"></progress><small id="battle-hero-text"></small></div>
+    <div id="battle-helper" class="actor-label hero-label"><span>Ajudante</span><progress id="battle-helper-health" aria-label="Vida do ajudante na arena" max="120" value="120"></progress><small id="battle-helper-text"></small></div>
     <button id="enemy-target" class="actor-label enemy-label" aria-label="Atacar goblin com ataque básico"><span>Goblin</span><progress id="battle-enemy-health" aria-label="Vida do goblin" max="60" value="60"></progress><small id="battle-enemy-text"></small><em>Clique para atacar</em></button>
+    <button id="enemy-back-target" class="actor-label enemy-label" aria-label="Atacar goblin batedor com ataque básico"><span>Goblin batedor</span><progress id="battle-enemy-back-health" aria-label="Vida do goblin batedor" max="50" value="50"></progress><small id="battle-enemy-back-text"></small><em>Protegido pela frente</em></button>
   </div>
   <section class="event-panel panel" aria-label="Registro do jogo">
     <div class="event-heading"><span id="log-heading">MUNDO</span><span class="live-dot"></span></div>
@@ -38,18 +41,30 @@
     <div class="log-footer" id="log-footer">Esc · Parar caminhada <span>R · Descansar no centro</span></div>
   </section>
   <nav class="action-bar panel" id="battle-actions" aria-label="Ações de combate" hidden>
+    <span id="action-owner" class="action-owner"></span>
     <button id="basic-attack" class="action-slot" title="Ataque básico"><kbd>1</kbd><span class="slot-symbol">↗</span><b>Ataque</b><small id="basic-damage">15 físico</small></button>
-    <button id="skill-attack" class="action-slot magic-slot" title="Faísca arcana"><kbd>2</kbd><span class="slot-symbol">✧</span><b>Faísca</b><small>10 mana</small></button>
+    <button id="physical-attack" class="action-slot physical-slot" title="Golpe poderoso"><kbd>2</kbd><span class="slot-symbol">⚔</span><b id="physical-name">Golpe poderoso</b><small id="physical-cost">8 mana</small></button>
+    <button id="skill-attack" class="action-slot magic-slot" title="Faísca arcana"><kbd>3</kbd><span class="slot-symbol">✧</span><b id="magic-name">Faísca</b><small id="magic-cost">10 mana</small></button>
     <p id="skill-description"></p>
     <button id="battle-continue" hidden>Continuar explorando →</button>
   </nav>
   <nav class="bottom-menu panel" aria-label="Menu do personagem">
     <button id="rest" title="Recuperar vida e mana no centro"><span>⌂</span><b>Descansar</b></button>
+    <button id="helper-toggle" aria-expanded="false" aria-controls="helper-panel"><span>♧</span><b>Ajudante</b></button>
     <button id="attributes-toggle" aria-expanded="false" aria-controls="attributes-panel"><span>☷</span><b>Atributos</b></button>
   </nav>
   <section id="attributes-panel" class="attributes-panel panel" aria-label="Atributos do personagem" hidden>
     <div class="panel-title"><h2>Atributos</h2><button id="attributes-close" aria-label="Fechar atributos">×</button></div>
-    <p>Valores do aventureiro</p><dl id="attributes-list"></dl><p id="derived-stats"></p><small>Maior Agilidade age primeiro. Empates favorecem você.</small>
+    <p>Ajuste livre fora de combate · 1 a 99</p><dl id="attributes-list"></dl><p id="derived-stats"></p><small>Maior Agilidade age primeiro. Empates favorecem os aliados.</small>
+  </section>
+  <section id="helper-panel" class="attributes-panel panel" aria-label="Configuração do ajudante" hidden>
+    <div class="panel-title"><h2>Ajudante</h2><button id="helper-close" aria-label="Fechar ajudante">×</button></div>
+    <p id="helper-summary"></p>
+    <label class="helper-enabled"><input id="helper-enabled" type="checkbox" checked /> Levar ajudante à batalha</label>
+    <div class="formation-controls" role="group" aria-label="Formação do ajudante"><button id="helper-front" aria-pressed="true">À frente</button><button id="helper-back" aria-pressed="false">Atrás</button></div>
+    <p class="formation-hint" id="formation-hint"></p>
+    <dl id="helper-attributes-list"></dl>
+    <p id="helper-skills"></p><small>Formação e atributos podem ser alterados fora de combate.</small>
   </section>
   <p class="world-hint" id="world-hint">Clique para explorar <span>·</span> Setas verdes marcam seu destino</p>
 </main>

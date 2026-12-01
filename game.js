@@ -4,7 +4,9 @@
   const rules = IsoCombat;
   const $ = id => document.getElementById(id);
   const canvas = $('game'), ctx = canvas.getContext('2d');
-  const hero = rules.createHero(), encounters = rules.encounterTracker();
+  const hero = rules.createHero(), helper = rules.createHelper(hero), encounters = rules.encounterTracker();
+  const helperConfig = { enabled: true, formation: 'front' }, statControls = [];
+  const actorLabels = { hero: ['battle-hero', 'battle-hero-health', 'battle-hero-text'], helper: ['battle-helper', 'battle-helper-health', 'battle-helper-text'], enemy: ['enemy-target', 'battle-enemy-health', 'battle-enemy-text'], 'enemy-back': ['enemy-back-target', 'battle-enemy-back-health', 'battle-enemy-back-text'] };
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let player = createPlayer(), camera = { ...player }, target = null, marker = null;
   let width = 0, height = 0, tileWidth = 64, tileHeight = 32, previousTime = null;
@@ -19,34 +21,64 @@
     $('battle-log').scrollTop = $('battle-log').scrollHeight;
   }
   function resources() {
-    const values = rules.derived(hero.stats);
+    const values = rules.derived(hero.stats), helperValues = rules.derived(helper.stats);
     const hp = battle ? visualHp.hero : hero.hp;
     $('hero-hp').textContent = hp + ' / ' + values.maxHp;
     $('hero-mana').textContent = hero.mana + ' / ' + values.maxMana;
     $('hero-health').max = values.maxHp; $('hero-health').value = hp;
     $('hero-mana-bar').max = values.maxMana; $('hero-mana-bar').value = hero.mana;
     $('derived-stats').textContent = 'Dano físico: ' + values.physical + ' · Dano mágico: ' + values.magic + ' · Velocidade: ' + values.speed;
+    $('helper-hud').hidden = !helperConfig.enabled;
+    $('helper-hud-title').textContent = 'Ajudante · ' + (helperConfig.formation === 'front' ? 'À frente' : 'Atrás');
+    $('helper-health').max = helperValues.maxHp; $('helper-health').value = battle && battle.helper ? visualHp.helper : helper.hp;
+    $('helper-hp').textContent = (battle && battle.helper ? visualHp.helper : helper.hp) + '/' + helperValues.maxHp + ' PV · ' + helper.mana + '/' + helperValues.maxMana + ' mana';
+    $('helper-summary').textContent = 'Vida ' + helper.hp + '/' + helperValues.maxHp + ' · Mana ' + helper.mana + '/' + helperValues.maxMana;
+    $('formation-hint').textContent = helperConfig.formation === 'front' ? 'O ajudante protege você. Ele precisa cair antes que você possa ser atacado.' : 'Você protege o ajudante. Ele só pode ser atacado depois que você cair.';
+    $('helper-skills').textContent = rules.skills(helper).map(skill => skill.name + ': ' + skill.damage + ' dano / ' + skill.cost + ' mana').join(' · ');
+    $('helper-enabled').disabled = Boolean(battle);
+    $('helper-front').disabled = Boolean(battle); $('helper-back').disabled = Boolean(battle);
+    $('helper-front').setAttribute('aria-pressed', String(helperConfig.formation === 'front'));
+    $('helper-back').setAttribute('aria-pressed', String(helperConfig.formation === 'back'));
+    for (const control of statControls) {
+      control.value.textContent = control.unit.stats[control.key];
+      control.minus.disabled = Boolean(battle) || control.unit.stats[control.key] <= 1;
+      control.plus.disabled = Boolean(battle) || control.unit.stats[control.key] >= 99;
+    }
   }
   function renderBattle() {
     if (!battle) return;
-    const values = rules.derived(hero.stats), enemyValues = rules.derived(battle.enemy.stats);
-    const active = battle.status === 'active', resolving = busy();
-    $('turn-status').textContent = resolving ? 'Executando ações…' : active ? 'Rodada ' + battle.round + ' · Sua vez' : battle.status === 'victory' ? 'Vitória!' : 'Você foi derrotado';
-    $('turn-order').textContent = 'Ordem: ' + (battle.heroFirst ? 'Aventureiro → Goblin' : 'Goblin → Aventureiro');
-    $('battle-hero-health').max = values.maxHp; $('battle-hero-health').value = visualHp.hero;
-    $('battle-enemy-health').max = enemyValues.maxHp; $('battle-enemy-health').value = visualHp.enemy;
-    $('battle-hero-text').textContent = visualHp.hero + '/' + values.maxHp + ' PV · Vel. ' + values.speed;
-    $('battle-enemy-text').textContent = visualHp.enemy + '/' + enemyValues.maxHp + ' PV · Vel. ' + enemyValues.speed;
-    $('enemy-target').disabled = !active || resolving;
-    $('basic-attack').disabled = !active || resolving;
-    $('skill-attack').disabled = !active || resolving || hero.mana < rules.SKILL_COST;
-    $('basic-damage').textContent = values.physical + ' físico';
-    $('skill-description').textContent = 'Faísca arcana · ' + values.magic + ' de dano mágico.' + (hero.mana < rules.SKILL_COST ? ' Mana insuficiente.' : '');
-    $('basic-attack').hidden = !active && !resolving;
-    $('skill-attack').hidden = !active && !resolving;
-    $('skill-description').hidden = !active && !resolving;
+    const active = battle.status === 'active', resolving = busy(), actor = rules.currentUnit(battle);
+    $('turn-status').textContent = resolving ? 'Executando rodada…' : active ? 'Escolha: ' + actor.name : battle.status === 'victory' ? 'Vitória!' : 'Seu grupo foi derrotado';
+    $('turn-order').textContent = 'Rodada ' + battle.round + ' · ' + (resolving ? 'Ações em ordem de Agilidade' : active ? 'Escolha todas as ações antes dos ataques' : 'Combate encerrado');
+    for (const unit of battle.units) {
+      const [label, bar, text] = actorLabels[unit.id], values = rules.derived(unit.stats);
+      const protectedVisually = battle.units.some(other => other.side === unit.side && visualHp[other.id] > 0 && other.rank < unit.rank);
+      $(label).hidden = false;
+      $(bar).max = values.maxHp; $(bar).value = visualHp[unit.id];
+      $(text).textContent = visualHp[unit.id] + '/' + values.maxHp + ' PV · ' + (visualHp[unit.id] <= 0 ? 'Caído' : protectedVisually ? 'Protegido' : 'Linha de frente');
+      $(label).classList.toggle('protected', protectedVisually);
+      $(label).classList.toggle('choosing', active && !resolving && actor?.id === unit.id);
+      if (unit.side === 'enemy') {
+        $(label).disabled = !active || resolving || unit.hp <= 0 || rules.isProtected(battle, unit);
+        $(label).title = rules.isProtected(battle, unit) ? 'Derrote o monstro da frente primeiro' : 'Ataque básico no alvo';
+      }
+    }
+    const actions = rules.skills(actor || hero);
+    for (const [id, skill] of [['basic-attack', actions[0]], ['physical-attack', actions[1]], ['skill-attack', actions[2]]]) {
+      $(id).disabled = !active || resolving || !actor || actor.mana < skill.cost;
+      $(id).hidden = !active && !resolving;
+      $(id).title = skill.name + ' · ' + skill.damage + ' dano · ' + skill.cost + ' mana';
+    }
+    $('basic-damage').textContent = actions[0].damage + ' físico';
+    $('physical-name').textContent = actions[1].name;
+    $('physical-cost').textContent = actions[1].cost + ' mana';
+    $('magic-name').textContent = actions[2].name;
+    $('magic-cost').textContent = actions[2].cost + ' mana';
+    $('action-owner').textContent = resolving ? 'Aguarde os ataques' : active ? 'Ação de ' + actor.name : 'Fim da batalha';
+    $('skill-description').textContent = active && !resolving ? '1 Básico · 2 Físico · 3 Mágico. Todos os ataques respeitam a linha de frente.' : '';
+    $('skill-description').hidden = !active || resolving;
     $('battle-continue').hidden = active || resolving;
-    $('battle-continue').textContent = battle.status === 'defeat' ? 'Retornar ao centro →' : 'Continuar explorando →';
+    $('battle-continue').textContent = battle.status === 'defeat' || hero.hp <= 0 ? 'Retornar ao centro →' : 'Continuar explorando →';
     resources();
   }
   function startNextAnimation() {
@@ -54,80 +86,84 @@
     animation = { ...queue.shift(), elapsed: 0, applied: false };
     renderBattle();
   }
-  function animateEvents() {
-    queue.push(...battle.events.splice(0));
-    startNextAnimation();
-  }
+  function animateEvents() { queue.push(...battle.events.splice(0)); startNextAnimation(); }
   function startEncounter() {
     target = null; marker = null; floats = [];
-    visualHp = { hero: hero.hp, enemy: 60 };
-    battle = rules.startBattle(hero);
+    const enemies = rules.createEnemies();
+    visualHp = Object.fromEntries([hero, helper, ...enemies].map(unit => [unit.id, unit.hp]));
+    battle = rules.startBattle(hero, enemies, { helper: helperConfig.enabled ? helper : null, formation: helperConfig.formation });
     $('game-shell').classList.add('is-battle');
     for (const id of ['turn-banner', 'combat-labels', 'battle-actions']) $(id).hidden = false;
+    for (const id of Object.keys(actorLabels)) $(actorLabels[id][0]).hidden = !battle.units.some(unit => unit.id === id);
     $('world-hint').hidden = true; $('log-footer').hidden = true;
-    $('scene-name').textContent = 'Arena dos campos';
-    $('zone-status').textContent = 'Encontro · Goblin';
-    $('log-heading').textContent = 'COMBATE';
-    $('rest').disabled = true;
-    toggleAttributes(false, false);
-    showLog(['Um goblin interceptou sua caminhada.']);
-    animateEvents();
-    $('basic-attack').focus();
+    $('scene-name').textContent = 'Arena dos campos'; $('zone-status').textContent = 'Encontro · Dois goblins';
+    $('log-heading').textContent = 'COMBATE'; $('rest').disabled = true;
+    closePanels();
+    showLog(['Goblins à vista! Escolha as ações do grupo antes da rodada.', 'A linha de frente protege quem está atrás.']);
+    renderBattle(); $('basic-attack').focus();
   }
-  function attack(action) {
+  function attack(action, targetId) {
     if (!battle || busy()) return;
-    if (rules.act(battle, action)) animateEvents();
+    if (rules.act(battle, action, targetId)) animateEvents();
   }
-  $('enemy-target').addEventListener('click', () => attack('basic'));
+  $('enemy-target').addEventListener('click', () => attack('basic', 'enemy'));
+  $('enemy-back-target').addEventListener('click', () => attack('basic', 'enemy-back'));
   $('basic-attack').addEventListener('click', () => attack('basic'));
+  $('physical-attack').addEventListener('click', () => attack('physical'));
   $('skill-attack').addEventListener('click', () => attack('skill'));
   $('battle-continue').addEventListener('click', () => {
     if (!battle || busy() || battle.status === 'active') return;
-    const defeated = battle.status === 'defeat';
-    if (defeated) { rules.recover(hero); player = createPlayer(); camera = { ...player }; }
+    const defeated = battle.status === 'defeat' || hero.hp <= 0;
+    if (defeated) { rules.recover(hero); rules.recover(helper); player = createPlayer(); camera = { ...player }; }
     battle = null; animation = null; queue = []; floats = [];
     encounters.distance = 0; encounters.grace = 3;
     $('game-shell').classList.remove('is-battle');
     for (const id of ['turn-banner', 'combat-labels', 'battle-actions']) $(id).hidden = true;
     $('world-hint').hidden = false; $('log-footer').hidden = false;
-    $('scene-name').textContent = 'Campos de Alpha'; $('log-heading').textContent = 'MUNDO';
-    $('rest').disabled = false;
-    showLog([defeated ? 'Você se recuperou no centro.' : 'Goblin derrotado. Continue explorando.', 'Vida e mana podem ser recuperadas com Descansar.']);
+    $('scene-name').textContent = 'Campos de Alpha'; $('log-heading').textContent = 'MUNDO'; $('rest').disabled = false;
+    showLog([defeated ? 'Seu grupo se recuperou no centro.' : 'Goblins derrotados. Continue explorando.', 'Descanse no centro para recuperar todo o grupo.']);
     resources(); canvas.focus();
   });
   function rest() {
     if (battle) return;
     target = null; marker = null; player = createPlayer(); camera = { ...player };
-    rules.recover(hero); encounters.distance = 0; encounters.grace = 3;
-    resources(); showLog(['Você retornou ao centro.', 'Vida e mana completamente recuperadas.']);
+    rules.recover(hero); rules.recover(helper); encounters.distance = 0; encounters.grace = 3;
+    resources(); showLog(['O grupo retornou ao centro.', 'Vida e mana de ambos completamente recuperadas.']);
   }
   $('rest').addEventListener('click', rest);
-  function toggleAttributes(open = $('attributes-panel').hidden, focus = true) {
-    $('attributes-panel').hidden = !open;
-    $('attributes-toggle').setAttribute('aria-expanded', String(open));
-    if (open) target = null;
-    if (focus) (open ? $('attributes-close') : $('attributes-toggle')).focus();
+  function closePanels() {
+    for (const [panel, toggle] of [['attributes-panel', 'attributes-toggle'], ['helper-panel', 'helper-toggle']]) { $(panel).hidden = true; $(toggle).setAttribute('aria-expanded', 'false'); }
   }
-  $('attributes-toggle').addEventListener('click', () => toggleAttributes());
-  $('attributes-close').addEventListener('click', () => toggleAttributes(false));
+  function togglePanel(panel, toggle, close) {
+    const open = $(panel).hidden; closePanels();
+    if (open) { $(panel).hidden = false; $(toggle).setAttribute('aria-expanded', 'true'); target = null; $(close).focus(); }
+    else $(toggle).focus();
+  }
+  $('attributes-toggle').addEventListener('click', () => togglePanel('attributes-panel', 'attributes-toggle', 'attributes-close'));
+  $('attributes-close').addEventListener('click', () => { closePanels(); $('attributes-toggle').focus(); });
+  $('helper-toggle').addEventListener('click', () => togglePanel('helper-panel', 'helper-toggle', 'helper-close'));
+  $('helper-close').addEventListener('click', () => { closePanels(); $('helper-toggle').focus(); });
+  $('helper-enabled').addEventListener('change', () => { if (!battle) { helperConfig.enabled = $('helper-enabled').checked; resources(); } });
+  for (const formation of ['front', 'back']) $('helper-' + formation).addEventListener('click', () => { if (!battle) { helperConfig.formation = formation; resources(); } });
   const descriptions = [
-    ['Agilidade', 'agility', '1 ponto = 1 de velocidade'],
-    ['Força', 'strength', '1 ponto = 3 de dano físico'],
-    ['Vitalidade', 'vitality', '1 ponto = 10 de vida'],
-    ['Inteligência', 'intelligence', '1 ponto = 3 de dano mágico'],
-    ['Sabedoria', 'wisdom', '1 ponto = 10 de mana']
+    ['Agilidade', 'agility', '1 ponto = 1 velocidade'], ['Força', 'strength', '1 ponto = 3 dano físico'],
+    ['Vitalidade', 'vitality', '1 ponto = 10 vida'], ['Inteligência', 'intelligence', '1 ponto = 3 dano mágico'], ['Sabedoria', 'wisdom', '1 ponto = 10 mana']
   ];
-  descriptions.forEach(([label, key, hint]) => {
-    const dt = document.createElement('dt'); dt.textContent = label + ' · ' + hero.stats[key];
-    const dd = document.createElement('dd'); dd.textContent = hint;
-    $('attributes-list').append(dt, dd);
-  });
+  for (const [unit, container] of [[hero, 'attributes-list'], [helper, 'helper-attributes-list']]) {
+    for (const [label, key, hint] of descriptions) {
+      const dt = document.createElement('dt'), detail = document.createElement('small');
+      dt.textContent = label; detail.textContent = hint; dt.append(detail);
+      const dd = document.createElement('dd'), minus = document.createElement('button'), plus = document.createElement('button'), value = document.createElement('span');
+      minus.textContent = '−'; plus.textContent = '+';
+      minus.setAttribute('aria-label', 'Diminuir ' + label + ' de ' + unit.name); plus.setAttribute('aria-label', 'Aumentar ' + label + ' de ' + unit.name);
+      for (const [button, delta] of [[minus, -1], [plus, 1]]) button.addEventListener('click', () => { if (!battle && rules.changeStat(unit, key, delta)) resources(); });
+      dd.append(minus, value, plus); $(container).append(dt, dd); statControls.push({ unit, key, minus, plus, value });
+    }
+  }
   $('fullscreen').hidden = !document.fullscreenEnabled;
   $('fullscreen').addEventListener('click', async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen();
-      else await $('game-shell').requestFullscreen();
-    } catch { showLog(['A tela já ocupa a janela. A tela cheia não está disponível neste navegador.']); }
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else await $('game-shell').requestFullscreen(); }
+    catch { showLog(['A tela já ocupa a janela. Tela cheia não disponível neste navegador.']); }
   });
   function resize() {
     const rect = canvas.getBoundingClientRect(); width = rect.width; height = rect.height;
@@ -157,27 +193,33 @@
   }
   function drawMarker() {
     if (!marker) return;
-    const age = clock - marker.time;
-    if (age > 1.6 && !target) { marker = null; return; }
-    const p = project(marker.x, marker.y);
-    const pulse = reducedMotion ? .5 : (Math.sin(age * 11) + 1) / 2;
-    const distance = .34 + pulse * .22;
+    const duration = reducedMotion ? .18 : .9, age = clock - marker.time;
+    if (age >= duration) { marker = null; return; }
+    const p = Math.max(0, age / duration), ease = 1 - Math.pow(1 - p, 2);
+    const center = project(marker.x, marker.y);
+    const radius = reducedMotion ? .3 : 1.05 * (1 - ease) + .16;
+    const parabola = reducedMotion ? 0 : 4 * p * (1 - p);
+    const bend = .38 * parabola;
+    const alpha = p > .75 ? (1 - p) / .25 : 1;
     ctx.save();
-    // Os dois eixos das setas usam a mesma projeção 2:1 do terreno.
-    ctx.transform(tileWidth / 2, tileHeight / 2, -tileWidth / 2, tileHeight / 2, p.x, p.y);
-    ctx.globalAlpha = age < 1.6 ? 1 : .75;
-    ctx.shadowColor = '#7dff40'; ctx.shadowBlur = reducedMotion ? 0 : 9;
-    ctx.fillStyle = '#91ff4a'; ctx.strokeStyle = '#d5ffac'; ctx.lineWidth = .018;
-    for (let i = 0; i < 4; i++) {
-      ctx.save(); ctx.rotate(i * Math.PI / 2);
-      ctx.beginPath(); ctx.moveTo(distance, 0); ctx.lineTo(distance + .32, -.18);
-      ctx.lineTo(distance + .26, -.055); ctx.lineTo(distance + .55, -.055);
-      ctx.lineTo(distance + .55, .055); ctx.lineTo(distance + .26, .055);
-      ctx.lineTo(distance + .32, .18); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-    }
-    ctx.shadowBlur = 0;
-    ctx.beginPath(); ctx.arc(0, 0, .13 + pulse * .07, 0, Math.PI * 2); ctx.stroke();
+    ctx.transform(tileWidth / 2, tileHeight / 2, -tileWidth / 2, tileHeight / 2, center.x, center.y);
+    ctx.globalAlpha = alpha; ctx.strokeStyle = '#baff83'; ctx.lineWidth = .035;
+    ctx.beginPath(); ctx.arc(0, 0, .18 + p * .06, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
+    for (let i = 0; i < 4; i++) {
+      ctx.save();
+      // A trajetória sobe e desce uma única vez: 4p(1-p), sem repetição.
+      ctx.transform(tileWidth / 2, tileHeight / 2, -tileWidth / 2, tileHeight / 2, center.x, center.y - parabola * 14);
+      ctx.rotate(i * Math.PI / 2);
+      ctx.translate(radius, bend); ctx.rotate(Math.atan2(bend, radius));
+      ctx.globalAlpha = alpha; ctx.fillStyle = '#8eff47'; ctx.strokeStyle = '#d6ffa9'; ctx.lineWidth = .018;
+      ctx.shadowColor = '#7aff3c'; ctx.shadowBlur = reducedMotion ? 0 : 8;
+      // Ponta dirigida ao centro e cauda curva, no plano isométrico do chão.
+      ctx.beginPath(); ctx.moveTo(-.16, 0); ctx.lineTo(.10, -.19); ctx.lineTo(.065, -.065);
+      ctx.quadraticCurveTo(.35, -.22, .52, -.04); ctx.lineTo(.47, .06);
+      ctx.quadraticCurveTo(.28, -.08, .085, .055); ctx.lineTo(.19, .12); ctx.closePath();
+      ctx.fill(); ctx.stroke(); ctx.restore();
+    }
   }
   function drawWorld() {
     ctx.fillStyle = '#243b2e'; ctx.fillRect(0, 0, width, height);
@@ -195,80 +237,88 @@
     const p = project(player.x, player.y);
     rectangleActor(p, '#e9c786', .95);
     ctx.textAlign = 'center'; ctx.font = '11px "Segoe UI"'; ctx.fillStyle = '#e4d4a2'; ctx.fillText('Aventureiro', p.x, p.y - 51);
+    if (helperConfig.enabled && helper.hp > 0) {
+      const companion = { x: p.x + 35, y: p.y + 28 };
+      rectangleActor(companion, '#83c4d6', .85);
+      ctx.fillStyle = '#c0dde0'; ctx.fillText('Ajudante', companion.x, companion.y - 44);
+    }
     $('coordinates').textContent = 'X ' + player.x.toFixed(1) + ' / Y ' + player.y.toFixed(1);
     const danger = rules.dangerous(player.x, player.y);
     $('zone-status').textContent = danger ? 'Zona de risco · Goblins' : 'Área segura';
     $('zone-status').classList.toggle('in-danger', danger);
   }
   function arena() {
-    const cx = width * .54, cy = height * .53, radius = Math.min(width * .41, height * .64);
-    return { cx, cy, radius, enemy: { x: cx - radius * .57, y: cy - radius * .18 },
-      hero: { x: cx + radius * .49, y: cy + radius * .19 } };
+    const cx = width * .52, cy = height * .52, radius = Math.min(width * .43, height * .63);
+    const positions = {};
+    if (battle) for (const unit of battle.units) {
+      const direction = unit.side === 'ally' ? 1 : -1, depth = unit.rank === 0 ? .27 : .68;
+      positions[unit.id] = { x: cx + radius * depth * direction, y: cy + radius * depth * .43 * direction };
+    }
+    return { cx, cy, radius, positions };
   }
   function drawArena() {
     const a = arena();
     ctx.fillStyle = '#344c35'; ctx.fillRect(0, 0, width, height);
-    // O círculo do chão é projetado como uma elipse isométrica 2:1.
     ctx.save(); ctx.translate(a.cx, a.cy); ctx.scale(1, .5);
     ctx.fillStyle = '#306b5d'; ctx.beginPath(); ctx.arc(0, 0, a.radius, 0, Math.PI * 2); ctx.fill();
     ctx.strokeStyle = '#7f997059'; ctx.lineWidth = 10; ctx.stroke();
     ctx.strokeStyle = '#b4b78673'; ctx.lineWidth = 2;
-    for (const r of [.91, .79, .31]) { ctx.beginPath(); ctx.arc(0, 0, a.radius * r, 0, Math.PI * 2); ctx.stroke(); }
+    for (const radius of [.91, .79, .31]) { ctx.beginPath(); ctx.arc(0, 0, a.radius * radius, 0, Math.PI * 2); ctx.stroke(); }
     for (let i = 0; i < 40; i++) {
       ctx.save(); ctx.rotate(i * Math.PI / 20); ctx.fillStyle = i % 2 ? '#c3c39377' : '#8dac8066';
       ctx.fillRect(a.radius * .82, -4, a.radius * .06, 8); ctx.restore();
     }
-    ctx.strokeStyle = '#adc49b35'; ctx.lineWidth = 1;
-    for (let i = -3; i <= 3; i++) {
-      ctx.beginPath(); ctx.moveTo(-a.radius * .65, i * a.radius * .17); ctx.lineTo(a.radius * .65, i * a.radius * .17); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(i * a.radius * .17, -a.radius * .65); ctx.lineTo(i * a.radius * .17, a.radius * .65); ctx.stroke();
-    }
     ctx.restore();
-    let heroP = { ...a.hero }, enemyP = { ...a.enemy };
-    const duration = reducedMotion ? .18 : .78;
-    const progress = animation ? Math.min(1, animation.elapsed / duration) : 0;
-    const impact = animation && progress > .45 && progress < .65;
-    if (animation && animation.action === 'basic' && !reducedMotion) {
-      const forward = progress < .5 ? Math.sin(progress * Math.PI) : Math.sin((1 - progress) * Math.PI);
-      const actor = animation.actor === 'hero' ? heroP : enemyP;
-      const other = animation.actor === 'hero' ? a.enemy : a.hero;
-      actor.x += (other.x - actor.x) * forward * .73;
-      actor.y += (other.y - actor.y) * forward * .73;
+    // A primeira posição viva de cada lado protege quem está atrás.
+    for (const side of ['ally', 'enemy']) {
+      const units = battle.units.filter(unit => unit.side === side && visualHp[unit.id] > 0).sort((x,y) => x.rank-y.rank);
+      if (units.length > 1) {
+        const from = a.positions[units[0].id], to = a.positions[units[1].id];
+        ctx.save(); ctx.strokeStyle = '#c8cf7b60'; ctx.setLineDash([5, 6]); ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); ctx.restore();
+      }
     }
-    const heroHit = impact && animation.actor === 'enemy', enemyHit = impact && animation.actor === 'hero';
-    if (animation && animation.action === 'skill') {
-      const end = a.enemy, start = a.hero, t = Math.min(1, progress / .5);
-      ctx.save(); ctx.strokeStyle = '#a7e6ff'; ctx.lineWidth = 3; ctx.shadowColor = '#64d2fa'; ctx.shadowBlur = 18;
-      ctx.beginPath(); ctx.moveTo(start.x, start.y - 28); ctx.lineTo(start.x + (end.x - start.x) * t, start.y - 28 + (end.y - start.y) * t); ctx.stroke();
-      ctx.fillStyle = '#e5fbff'; ctx.beginPath(); ctx.arc(start.x + (end.x - start.x) * t, start.y - 28 + (end.y - start.y) * t, 5, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    const positions = Object.fromEntries(Object.entries(a.positions).map(([id, p]) => [id, { ...p }]));
+    const duration = reducedMotion ? .2 : 1.2, progress = animation ? Math.min(1, animation.elapsed / duration) : 0;
+    const impact = animation && progress >= .5 && progress <= .66;
+    if (animation && !reducedMotion) positions[animation.actor] = IsoMovement.attackPosition(a.positions[animation.actor], a.positions[animation.target], progress);
+    if (animation && animation.magic && progress >= .43 && progress <= .65) {
+      const from = positions[animation.actor], to = a.positions[animation.target];
+      ctx.save(); ctx.strokeStyle = '#b9efff'; ctx.lineWidth = 3; ctx.shadowColor = '#64d2fa'; ctx.shadowBlur = 15;
+      ctx.beginPath(); ctx.moveTo(from.x, from.y - 25); ctx.lineTo(to.x, to.y - 25); ctx.stroke(); ctx.restore();
     }
     if (impact) {
-      const p = animation.actor === 'hero' ? enemyP : heroP;
-      ctx.strokeStyle = animation.action === 'skill' ? '#a4e7ff' : '#ffebbc'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(p.x, p.y - 20, 30 * progress, 15 * progress, -.5, 0, Math.PI * 1.6); ctx.stroke();
+      const p = positions[animation.target];
+      ctx.strokeStyle = animation.magic ? '#a4e7ff' : '#ffe3a1'; ctx.lineWidth = animation.action === 'physical' ? 6 : 3;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y - 23, 25, 15, -.5, -.7, Math.PI * 1.4); ctx.stroke();
     }
-    const fighters = [{ p: enemyP, color: '#93ae68', who: 'enemy', hit: enemyHit }, { p: heroP, color: '#e9c786', who: 'hero', hit: heroHit }].sort((x, y) => x.p.y - y.p.y);
-    for (const f of fighters) rectangleActor(f.p, f.color, width < 560 ? 1 : 1.25, f.hit, visualHp[f.who] <= 0);
-    for (const [id, p] of [['enemy-target', a.enemy], ['battle-hero', a.hero]]) { $(id).style.left = p.x + 'px'; $(id).style.top = p.y + 'px'; }
+    const colors = { hero: '#e9c786', helper: '#83c4d6', enemy: '#93ae68', 'enemy-back': '#bd9270' };
+    for (const unit of [...battle.units].sort((x, y) => positions[x.id].y - positions[y.id].y)) {
+      const p = positions[unit.id], hit = impact && animation.target === unit.id;
+      rectangleActor(p, colors[unit.id], width < 560 ? .95 : 1.18, hit, visualHp[unit.id] <= 0);
+      const label = $(actorLabels[unit.id][0]);
+      label.style.left = p.x + 'px'; label.style.top = p.y + 'px';
+      if (unit.hp > 0 && rules.isProtected(battle, unit) && !busy()) {
+        ctx.strokeStyle = '#bad79777'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, 21, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
     for (const f of floats) {
-      const p = f.target === 'hero' ? a.hero : a.enemy;
+      const p = a.positions[f.target];
       ctx.save(); ctx.globalAlpha = Math.max(0, 1 - f.age / 1.1); ctx.font = 'bold 27px "Segoe UI"'; ctx.textAlign = 'center';
       ctx.lineWidth = 4; ctx.strokeStyle = '#1c211a'; ctx.fillStyle = f.magic ? '#b4e6ff' : '#ffbc90';
-      const y = p.y - 75 - f.age * 35;
-      ctx.strokeText('-' + f.damage, p.x, y); ctx.fillText('-' + f.damage, p.x, y); ctx.restore();
+      const y = p.y - 75 - f.age * 35; ctx.strokeText('-' + f.damage, p.x, y); ctx.fillText('-' + f.damage, p.x, y); ctx.restore();
     }
   }
   function updateAnimations(seconds) {
     floats.forEach(f => f.age += seconds); floats = floats.filter(f => f.age < 1.1);
     if (!animation) return;
     animation.elapsed += seconds;
-    const duration = reducedMotion ? .18 : .78;
-    if (!animation.applied && animation.elapsed >= duration * .47) {
+    const duration = reducedMotion ? .2 : 1.2;
+    if (!animation.applied && animation.elapsed >= duration * .53) {
       animation.applied = true;
-      const victim = animation.actor === 'hero' ? 'enemy' : 'hero';
-      visualHp[victim] = Math.max(0, visualHp[victim] - animation.damage);
-      floats.push({ target: victim, damage: animation.damage, magic: animation.action === 'skill', age: 0 });
-      showLog([animation.actor === 'hero' ? (animation.action === 'skill' ? 'Faísca arcana · ' : 'Ataque básico · ') + animation.damage + ' de dano.' : 'Goblin atacou · ' + animation.damage + ' de dano.']);
+      visualHp[animation.target] = Math.max(0, visualHp[animation.target] - animation.damage);
+      floats.push({ target: animation.target, damage: animation.damage, magic: animation.magic, age: 0 });
+      const actor = battle.units.find(unit => unit.id === animation.actor), victim = battle.units.find(unit => unit.id === animation.target);
+      showLog([actor.name + ' → ' + victim.name + ': ' + animation.name + ', ' + animation.damage + ' de dano.']);
       renderBattle();
     }
     if (animation.elapsed >= duration) startNextAnimation();
@@ -288,7 +338,7 @@
   }
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || battle) return;
-    if (!$('attributes-panel').hidden) toggleAttributes(false, false);
+    closePanels();
     canvas.focus();
     const bounds = canvas.getBoundingClientRect();
     const next = destination(screenToWorld(event.clientX - bounds.left, event.clientY - bounds.top, width, height, tileWidth, camera));
@@ -297,9 +347,9 @@
   window.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
-    if (battle) { if (key === '1') { event.preventDefault(); attack('basic'); } if (key === '2') { event.preventDefault(); attack('skill'); } return; }
+    if (battle) { const action = { '1': 'basic', '2': 'physical', '3': 'skill' }[key]; if (action) { event.preventDefault(); attack(action); } return; }
     if (key === 'r') { event.preventDefault(); rest(); }
-    if (key === 'escape') { target = null; marker = null; if (!$('attributes-panel').hidden) toggleAttributes(false); }
+    if (key === 'escape') { target = null; marker = null; closePanels(); }
   });
   document.addEventListener('visibilitychange', () => { previousTime = null; });
   new ResizeObserver(resize).observe(canvas);
@@ -312,3 +362,7 @@
     navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Modo offline indisponível:', error));
   }
 })();
+
+
+
+

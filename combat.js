@@ -1,77 +1,116 @@
-/* Regras de combate e encontros, sem dependência da interface. */
+/* Regras de atributos, formação e turnos independentes da interface. */
 (function (root) {
   'use strict';
-  const ZONES = [
-    { x: 3, y: 3, width: 6, height: 6 },
-    { x: 15, y: 4, width: 6, height: 6 },
-    { x: 7, y: 17, width: 10, height: 5 }
-  ];
-  const ENCOUNTER_CHANCE = 0.22;
-  const SKILL_COST = 10;
-  function derived(stats) {
-    return { speed: stats.agility, physical: stats.strength * 3, maxHp: stats.vitality * 10, magic: stats.intelligence * 3, maxMana: stats.wisdom * 10 };
-  }
+  const ZONES = [{ x: 3, y: 3, width: 6, height: 6 }, { x: 15, y: 4, width: 6, height: 6 }, { x: 7, y: 17, width: 10, height: 5 }];
+  const ENCOUNTER_CHANCE = .22, SKILL_COST = 10;
+  const STAT_KEYS = ['agility', 'strength', 'vitality', 'intelligence', 'wisdom'];
+  function derived(stats) { return { speed: stats.agility, physical: stats.strength * 3, maxHp: stats.vitality * 10, magic: stats.intelligence * 3, maxMana: stats.wisdom * 10 }; }
   function createHero() {
-    const stats = { agility: 6, strength: 5, vitality: 12, intelligence: 8, wisdom: 6 };
-    const values = derived(stats);
-    return { name: 'Aventureiro', stats, hp: values.maxHp, mana: values.maxMana };
+    return { id: 'hero', name: 'Aventureiro', stats: { agility: 6, strength: 5, vitality: 12, intelligence: 8, wisdom: 6 }, hp: 120, mana: 60 };
+  }
+  function createHelper(hero = createHero()) {
+    const stats = { ...hero.stats }, values = derived(stats);
+    return { id: 'helper', name: 'Ajudante', stats, hp: values.maxHp, mana: values.maxMana };
   }
   function createGoblin(random = Math.random) {
-    return { name: 'Goblin', stats: { agility: 4 + Math.floor(random() * 5), strength: 4, vitality: 6, intelligence: 0, wisdom: 0 }, hp: 60, mana: 0 };
+    return { id: 'enemy', name: 'Goblin guarda', stats: { agility: 4 + Math.floor(random() * 5), strength: 4, vitality: 6, intelligence: 0, wisdom: 0 }, hp: 60, mana: 0 };
   }
-  function dangerous(x, y) { return ZONES.some(zone => x >= zone.x && x < zone.x + zone.width && y >= zone.y && y < zone.y + zone.height); }
+  function createEnemies(random = Math.random) {
+    const front = createGoblin(random), back = createGoblin(random);
+    back.id = 'enemy-back'; back.name = 'Goblin batedor'; back.stats.agility = 5; back.stats.vitality = 5; back.hp = 50;
+    return [front, back];
+  }
+  function changeStat(unit, key, delta) {
+    if (!STAT_KEYS.includes(key) || ![-1, 1].includes(delta)) return false;
+    const old = derived(unit.stats), next = unit.stats[key] + delta;
+    if (next < 1 || next > 99) return false;
+    unit.stats[key] = next;
+    const values = derived(unit.stats);
+    unit.hp = unit.hp > 0 ? Math.max(1, Math.min(values.maxHp, unit.hp + values.maxHp - old.maxHp)) : 0;
+    unit.mana = Math.max(0, Math.min(values.maxMana, unit.mana + values.maxMana - old.maxMana));
+    return true;
+  }
+  function skills(unit) {
+    return [
+      { id: 'basic', name: 'Ataque básico', cost: 0, damage: derived(unit.stats).physical, magic: false },
+      { id: 'physical', name: unit.id === 'helper' ? 'Golpe guardião' : 'Golpe poderoso', cost: 8, damage: Math.ceil(derived(unit.stats).physical * 1.6), magic: false },
+      { id: 'skill', name: unit.id === 'helper' ? 'Pulso arcano' : 'Faísca arcana', cost: unit.id === 'helper' ? 12 : 10, damage: Math.ceil(derived(unit.stats).magic * (unit.id === 'helper' ? 1.25 : 1)), magic: true }
+    ];
+  }
+  function dangerous(x, y) { return ZONES.some(z => x >= z.x && x < z.x + z.width && y >= z.y && y < z.y + z.height); }
   function encounterTracker() { return { distance: 0, grace: 0 }; }
   function checkEncounter(tracker, from, to, random = Math.random) {
     let distance = Math.hypot(to.x - from.x, to.y - from.y);
-    const protectedDistance = Math.min(tracker.grace, distance);
-    tracker.grace -= protectedDistance;
-    distance -= protectedDistance;
+    const protection = Math.min(tracker.grace, distance); tracker.grace -= protection; distance -= protection;
     if (!dangerous((from.x + to.x) / 2, (from.y + to.y) / 2)) { tracker.distance = 0; return false; }
     tracker.distance += distance;
-    while (tracker.distance >= 1) {
-      tracker.distance -= 1;
-      if (random() < ENCOUNTER_CHANCE) { tracker.distance = 0; return true; }
-    }
+    while (tracker.distance >= 1) { tracker.distance--; if (random() < ENCOUNTER_CHANCE) { tracker.distance = 0; return true; } }
     return false;
   }
-  function addLog(battle, message) { battle.log.push(message); battle.log = battle.log.slice(-8); }
+  function addLog(battle, message) { battle.log.push(message); battle.log = battle.log.slice(-10); }
+  function isProtected(battle, unit) {
+    return unit.hp > 0 && battle.units.some(other => other.side === unit.side && other.hp > 0 && other.rank < unit.rank);
+  }
+  function legalTargets(battle, actor) { return battle.units.filter(unit => unit.side !== actor.side && unit.hp > 0 && !isProtected(battle, unit)); }
   function endIfNeeded(battle) {
-    if (battle.enemy.hp <= 0) { battle.status = 'victory'; addLog(battle, 'Vitória! O goblin foi derrotado.'); }
-    else if (battle.hero.hp <= 0) { battle.status = 'defeat'; addLog(battle, 'Você caiu. Retorne ao centro para se recuperar.'); }
+    if (!battle.units.some(unit => unit.side === 'enemy' && unit.hp > 0)) { battle.status = 'victory'; addLog(battle, 'Vitória! Os goblins foram derrotados.'); }
+    else if (!battle.units.some(unit => unit.side === 'ally' && unit.hp > 0)) { battle.status = 'defeat'; addLog(battle, 'Seu grupo caiu. Retorne ao centro.'); }
     return battle.status !== 'active';
   }
-  function enemyAttack(battle) {
-    const damage = derived(battle.enemy.stats).physical;
-    battle.hero.hp = Math.max(0, battle.hero.hp - damage);
-    battle.events.push({ actor: 'enemy', action: 'basic', damage });
-    addLog(battle, `Goblin atacou: ${damage} de dano físico.`);
+  function makeOrder(battle) {
+    battle.order = battle.units.filter(unit => unit.hp > 0).sort((a, b) => derived(b.stats).speed - derived(a.stats).speed || (a.side === b.side ? battle.units.indexOf(a) - battle.units.indexOf(b) : a.side === 'ally' ? -1 : 1)).map(unit => unit.id);
+    battle.plans = {};
+    battle.planningOrder = battle.units.filter(unit => unit.side === 'ally' && unit.hp > 0).map(unit => unit.id);
+    addLog(battle, 'Rodada ' + battle.round + ' · ' + battle.order.map(id => battle.units.find(unit => unit.id === id).name).join(' → '));
+  }
+  function currentUnit(battle) { return battle.units.find(unit => unit.id === battle.planningOrder.find(id => !battle.plans[id])); }
+  function hit(battle, actor, target, action) {
+    actor.mana -= action.cost;
+    target.hp = Math.max(0, target.hp - action.damage);
+    battle.events.push({ actor: actor.id, target: target.id, action: action.id, name: action.name, damage: action.damage, magic: action.magic });
+    addLog(battle, actor.name + ' → ' + target.name + ': ' + action.name + ', ' + action.damage + ' de dano.');
+    if (target.hp === 0) addLog(battle, target.name + ' caiu. A posição atrás está exposta.');
     endIfNeeded(battle);
   }
-  function beginRound(battle) {
-    addLog(battle, `Rodada ${battle.round} · ${battle.heroFirst ? 'Você age primeiro' : 'Goblin age primeiro'}.`);
-    if (!battle.heroFirst) enemyAttack(battle);
+  function resolveRound(battle) {
+    for (const id of battle.order) {
+      if (battle.status !== 'active') break;
+      const actor = battle.units.find(unit => unit.id === id);
+      if (actor.hp <= 0) continue;
+      const plan = battle.plans[id];
+      const action = actor.side === 'ally' ? skills(actor).find(skill => skill.id === plan?.actionId) : skills(actor)[0];
+      if (!action || actor.mana < action.cost) continue;
+      const targets = legalTargets(battle, actor);
+      const target = targets.find(unit => unit.id === plan?.targetId) || targets[0];
+      if (target) hit(battle, actor, target, action);
+    }
+    if (battle.status === 'active') { battle.round++; makeOrder(battle); }
   }
-  function startBattle(hero, enemy = createGoblin()) {
-    const battle = { hero, enemy, heroFirst: derived(hero.stats).speed >= derived(enemy.stats).speed, round: 1, status: 'active', log: [], events: [] };
-    beginRound(battle);
+  function startBattle(hero, enemies = createEnemies(), options = {}) {
+    const helper = options.helper && options.helper.hp > 0 ? options.helper : null;
+    hero.side = 'ally'; hero.rank = helper && options.formation === 'front' ? 1 : 0;
+    if (helper) { helper.side = 'ally'; helper.rank = options.formation === 'front' ? 0 : 1; }
+    const foes = Array.isArray(enemies) ? enemies : [enemies];
+    foes.forEach((enemy, i) => { enemy.side = 'enemy'; enemy.rank = i; if (!enemy.id) enemy.id = i ? 'enemy-back' : 'enemy'; });
+    const battle = { hero, helper, enemy: foes[0], units: [hero, ...(helper ? [helper] : []), ...foes], order: [], planningOrder: [], plans: {}, round: 1, status: 'active', log: [], events: [] };
+    makeOrder(battle); endIfNeeded(battle);
     return battle;
   }
-  function act(battle, action) {
-    if (battle.status !== 'active' || !['basic', 'skill'].includes(action)) return false;
-    if (action === 'skill' && battle.hero.mana < SKILL_COST) return false;
-    const values = derived(battle.hero.stats);
-    const damage = action === 'skill' ? values.magic : values.physical;
-    if (action === 'skill') battle.hero.mana -= SKILL_COST;
-    battle.enemy.hp = Math.max(0, battle.enemy.hp - damage);
-    battle.events.push({ actor: 'hero', action, damage });
-    addLog(battle, `${action === 'skill' ? 'Faísca arcana' : 'Ataque básico'}: ${damage} de dano ${action === 'skill' ? 'mágico' : 'físico'}.`);
-    if (endIfNeeded(battle)) return true;
-    if (battle.heroFirst) enemyAttack(battle);
-    if (battle.status === 'active') { battle.round++; beginRound(battle); }
+  function act(battle, actionId, targetId) {
+    if (battle.status !== 'active') return false;
+    const actor = currentUnit(battle);
+    if (!actor || actor.side !== 'ally' || actor.hp <= 0) return false;
+    const action = skills(actor).find(skill => skill.id === actionId);
+    if (!action || actor.mana < action.cost) return false;
+    const targets = legalTargets(battle, actor), target = targetId ? targets.find(unit => unit.id === targetId) : targets[0];
+    if (!target) return false;
+    battle.plans[actor.id] = { actionId, targetId: target.id };
+    addLog(battle, actor.name + ' preparou ' + action.name + '.');
+    if (battle.planningOrder.every(id => battle.plans[id])) resolveRound(battle);
     return true;
   }
-  function recover(hero) { const values = derived(hero.stats); hero.hp = values.maxHp; hero.mana = values.maxMana; }
-  const api = { ZONES, ENCOUNTER_CHANCE, SKILL_COST, derived, createHero, createGoblin, dangerous, encounterTracker, checkEncounter, startBattle, act, recover };
+  function recover(unit) { const values = derived(unit.stats); unit.hp = values.maxHp; unit.mana = values.maxMana; }
+  const api = { ZONES, ENCOUNTER_CHANCE, SKILL_COST, STAT_KEYS, derived, createHero, createHelper, createGoblin, createEnemies, changeStat, skills, dangerous, encounterTracker, checkEncounter, startBattle, currentUnit, isProtected, legalTargets, act, recover };
   root.IsoCombat = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);
