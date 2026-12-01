@@ -44,6 +44,7 @@ test('escolhas de ambos precedem os ataques, animação bloqueia cliques, vitór
   assert.match($('turn-status').textContent,/Escolha: Ajudante/);
   assert.equal($('battle-enemy-health').value,60);assert.equal($('hero-health').value,120);
   $('physical-attack').events.click();assert.equal($('basic-attack').disabled,true);
+  assert.match($('turn-order').textContent,/Rodada 1/);
   $('skill-attack').events.click(); // Não deve consumir outra escolha durante a animação.
   app.advance(6);assert.equal($('battle-enemy-health').value,21);
   assert.equal($('hero-health').value,120);assert.equal($('helper-health').value,96);

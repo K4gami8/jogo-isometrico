@@ -11,7 +11,7 @@
   let player = createPlayer(), camera = { ...player }, target = null, marker = null;
   let width = 0, height = 0, tileWidth = 64, tileHeight = 32, previousTime = null;
   let battle = null, animation = null, queue = [], visualHp = { hero: hero.hp, enemy: 60 };
-  let floats = [], clock = 0;
+  let floats = [], clock = 0, executingRound = null;
   const busy = () => Boolean(animation || queue.length);
 
   function showLog(messages) {
@@ -49,7 +49,7 @@
     if (!battle) return;
     const active = battle.status === 'active', resolving = busy(), actor = rules.currentUnit(battle);
     $('turn-status').textContent = resolving ? 'Executando rodada…' : active ? 'Escolha: ' + actor.name : battle.status === 'victory' ? 'Vitória!' : 'Seu grupo foi derrotado';
-    $('turn-order').textContent = 'Rodada ' + battle.round + ' · ' + (resolving ? 'Ações em ordem de Agilidade' : active ? 'Escolha todas as ações antes dos ataques' : 'Combate encerrado');
+    $('turn-order').textContent = 'Rodada ' + (resolving ? executingRound : battle.round) + ' · ' + (resolving ? 'Ações em ordem de Agilidade' : active ? 'Escolha todas as ações antes dos ataques' : 'Combate encerrado');
     for (const unit of battle.units) {
       const [label, bar, text] = actorLabels[unit.id], values = rules.derived(unit.stats);
       const protectedVisually = battle.units.some(other => other.side === unit.side && visualHp[other.id] > 0 && other.rank < unit.rank);
@@ -82,7 +82,7 @@
     resources();
   }
   function startNextAnimation() {
-    if (!queue.length) { animation = null; if (battle) showLog(battle.log); renderBattle(); return; }
+    if (!queue.length) { animation = null; executingRound = null; if (battle) showLog(battle.log); renderBattle(); return; }
     animation = { ...queue.shift(), elapsed: 0, applied: false };
     renderBattle();
   }
@@ -104,7 +104,8 @@
   }
   function attack(action, targetId) {
     if (!battle || busy()) return;
-    if (rules.act(battle, action, targetId)) animateEvents();
+    const chosenRound = battle.round;
+    if (rules.act(battle, action, targetId)) { if (battle.events.length) executingRound = chosenRound; animateEvents(); }
   }
   $('enemy-target').addEventListener('click', () => attack('basic', 'enemy'));
   $('enemy-back-target').addEventListener('click', () => attack('basic', 'enemy-back'));
