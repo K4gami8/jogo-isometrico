@@ -9,7 +9,8 @@
     image.src = 'assets/mc-test/' + metadata.image;
     atlases[name] = entry;
   }
-  const directionIndices = [6, 7, 0, 2, 1, 3, 4, 5];
+  // Original labels rotate from down (0) toward down-right (1), right (2), etc.
+  const directionIndices = [2, 1, 0, 7, 6, 5, 4, 3];
   function direction(dx, dy, fallback = 0) {
     if (Math.hypot(dx, dy) < .0001) return fallback;
     return directionIndices[(Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) + 8) % 8];

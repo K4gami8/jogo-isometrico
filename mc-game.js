@@ -43,6 +43,7 @@
     for(const id of ['travel','talk-guide','drink-potion','buy-potion','quest-action','heal-party'])$(id).disabled=Boolean(battle);
     $('explore-legend').textContent=world.scene.safe?'Área segura · NPC e suprimentos':'Área de encontros · Cogumelos';
     $('scene-name').textContent=battle?'Arena de Xuất Vân':world.scene.name;
+    $('guide-target').hidden=Boolean(battle)||!world.scene.safe;
     save();
   }
 
@@ -348,6 +349,7 @@
   function drawWorld() {
     camera=world.camera(player,width,height);
     world.draw(ctx,camera,width,height); drawMarker();
+    if(world.scene.safe){const guide=sceneActors()[0],p=project(guide.x,guide.y);$('guide-target').style.left=p.x+'px';$('guide-target').style.top=(p.y+12*world.zoom)+'px';$('guide-target').style.width=128*world.zoom+'px';$('guide-target').style.height=150*world.zoom+'px';}
     const entities=sceneActors().map(unit=>({...unit,point:project(unit.x,unit.y)}));
     entities.push({id:'hero',name:'Aventureiro',point:project(player.x,player.y),model:characterVisuals.hero});
     if(helperConfig.enabled&&helper.hp>0)entities.push({id:'helper',name:'Ajudante',point:project(player.x+38,player.y+24),model:characterVisuals.helper});
@@ -488,11 +490,11 @@
     canvas.focus();
     const bounds = canvas.getBoundingClientRect();
     const point=world.unproject({x:event.clientX-bounds.left,y:event.clientY-bounds.top},camera,width,height);
-    const actor=sceneActors().find(unit=>Math.hypot(point.x-unit.x,point.y-(unit.y-35))<55);
-    pendingInteraction=actor||null;
-    const next = world.destination(player,actor||point);
+    const actor=sceneActors().find(unit=>unit.id==='guide'?Math.abs(point.x-unit.x)<64&&point.y>=unit.y-138&&point.y<=unit.y+12:Math.hypot(point.x-unit.x,point.y-(unit.y-35))<55);
+    if(actor){interactWith(actor);return;}
+    pendingInteraction=null;
+    const next = world.destination(player,point);
     if (next) { target = next; marker = { ...next, time: clock }; }
-    else if(actor&&Math.hypot(player.x-actor.x,player.y-actor.y)<75){if(actor.id==='guide')openGuide();else startEncounter();}
     else if(!next){pendingInteraction=null;showLog(['Não há caminho livre até esse ponto. Escolha um trecho do chão.']);}
   });
   window.addEventListener('keydown', event => {
@@ -509,6 +511,16 @@
   document.addEventListener('visibilitychange', () => { previousTime = null; });
   new ResizeObserver(resize).observe(canvas);
   function openGuide(){closePanels();$('guide-dialog').hidden=false;$('guide-text').textContent='Bem-vindo! Posso ajudar você a testar a exploração e o combate nos arredores.';$('quest-action').textContent=session.state.quest==='ready'?'Receber recompensa':session.state.quest==='available'?'Aceitar missão':'Ver missão';}
+  function interactWith(actor){
+    if(battle)return;
+    closePanels();world.stop();target=null;marker=null;pendingInteraction=null;
+    if(Math.hypot(player.x-actor.x,player.y-actor.y)<75){if(actor.id==='guide')openGuide();else startEncounter();return;}
+    const next=world.destination(player,actor);
+    if(!next){showLog(['Não há caminho livre até '+actor.name+'. Aproxime-se pelo caminho.']);return;}
+    pendingInteraction=actor;target=next;marker={...next,time:clock};
+    if(actor.id==='guide')showLog(['Caminhando até o Guia…']);
+  }
+  $('guide-target').addEventListener('click',()=>{if(world.scene.safe)interactWith(sceneActors()[0]);});
   $('travel').addEventListener('click',()=>{
     if(battle)return;closePanels();target=null;marker=null;pendingInteraction=null;encounterDistance=0;
     player=world.switchScene(world.scene.safe?'outskirts':'village');camera=world.camera(player,width,height);
@@ -517,8 +529,7 @@
   $('talk-guide').addEventListener('click',()=>{
     if(battle)return;
     if(!world.scene.safe){showLog(['O Guia está na vila. Use Voltar à vila.']);return;}
-    const guide=sceneActors()[0];closePanels();pendingInteraction=guide;target=world.destination(player,guide);marker=target?{...target,time:clock}:null;
-    showLog(['Caminhando até o Guia…']);
+    interactWith(sceneActors()[0]);
   });
   $('inventory-toggle').addEventListener('click',()=>{const open=$('inventory-panel').hidden;closePanels();$('inventory-panel').hidden=!open;world.stop();target=null;pendingInteraction=null;});
   $('inventory-close').addEventListener('click',closePanels);
