@@ -1,4 +1,4 @@
-const CACHE = "projeto-alpha-v7";
+const CACHE = "projeto-alpha-v7.1";
 const ASSETS = ["./", "./index.html", "./style.css", "./movement.js", "./combat.js", "./sprites.js", "./assets/mc-test/manifest.js", "./assets/mc-test/male.png", "./assets/mc-test/female.png", "./game.js", "./manifest.webmanifest", "./icon.svg"];
 ASSETS.push('./mc.html','./mc.css','./mc-world.js','./mc-session.js','./mc-game.js','./assets/mc-world/scenes.js','./assets/mc-world/sprites.js','./assets/mc-world/village.jpg','./assets/mc-world/outskirts.jpg','./assets/mc-test/mushroom.png','./assets/mc-test/guide.png');
 self.addEventListener("install", event => {

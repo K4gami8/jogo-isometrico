@@ -38,6 +38,7 @@
     $('campaign-wallet').textContent=p.gold+' moedas · '+p.xp+'/'+p.level*60+' EXP';
     $('quest-summary').textContent=({available:'Converse com o Guia para começar.',active:'Cogumelos: '+p.kills+'/3 · Explore os arredores.',ready:'Volte ao Guia para receber sua recompensa.',done:'Missão concluída. Continue explorando.'})[p.quest];
     $('inventory-summary').textContent=p.potions+' poções · '+p.gold+' moedas';
+    $('quest-action').textContent=p.quest==='ready'?'Receber recompensa':p.quest==='available'?'Aceitar missão':'Ver missão';
     $('travel').textContent=world.scene.safe?'Explorar arredores':'Voltar à vila';
     for(const id of ['travel','talk-guide','drink-potion','buy-potion','quest-action','heal-party'])$(id).disabled=Boolean(battle);
     $('explore-legend').textContent=world.scene.safe?'Área segura · NPC e suprimentos':'Área de encontros · Cogumelos';
@@ -519,7 +520,7 @@
     const guide=sceneActors()[0];closePanels();pendingInteraction=guide;target=world.destination(player,guide);marker=target?{...target,time:clock}:null;
     showLog(['Caminhando até o Guia…']);
   });
-  $('inventory-toggle').addEventListener('click',()=>{const open=$('inventory-panel').hidden;closePanels();$('inventory-panel').hidden=!open;world.stop();target=null;});
+  $('inventory-toggle').addEventListener('click',()=>{const open=$('inventory-panel').hidden;closePanels();$('inventory-panel').hidden=!open;world.stop();target=null;pendingInteraction=null;});
   $('inventory-close').addEventListener('click',closePanels);
   $('guide-close').addEventListener('click',closePanels);
   $('quest-action').addEventListener('click',()=>{if(battle)return;$('guide-text').textContent=session.quest();resources();});

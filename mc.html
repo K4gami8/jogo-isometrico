@@ -38,7 +38,7 @@
     <div class="panel-title"><h2>Guia de Xuất Vân</h2><button id="guide-close" aria-label="Fechar conversa">×</button></div>
     <p id="guide-text"></p><button id="quest-action">Aceitar missão</button><button id="heal-party">Recuperar grupo</button><button id="buy-potion">Comprar poção · 15 moedas</button>
   </section>
-  <canvas id="game" tabindex="0" aria-label="Mundo isométrico. Clique no terreno para caminhar. Durante o combate, clique no goblin para atacar."></canvas>
+  <canvas id="game" tabindex="0" aria-label="Mundo isométrico. Clique no terreno para caminhar. Durante o combate, clique no cogumelo para atacar."></canvas>
   <section class="hero-hud panel" aria-label="Estado do personagem">
     <div class="portrait" aria-hidden="true"><i></i></div>
     <div class="hero-vitals"><div class="hero-heading"><strong>Aventureiro</strong><span id="campaign-level">01</span></div>
@@ -50,18 +50,18 @@
   <section class="world-hud panel" aria-label="Informações do mapa">
     <div class="world-title"><span id="scene-name">Campos de Alpha</span><button id="fullscreen" aria-label="Alternar tela cheia" title="Tela cheia">⛶</button></div>
     <div id="zone-status">Área segura</div><div id="coordinates" aria-hidden="true">X 12.0 / Y 12.0</div>
-    <small id="explore-legend"><i></i> Vermelho: risco de goblins</small>
+    <small id="explore-legend"><i></i> Vermelho: risco de cogumelos</small>
   </section>
   <section class="turn-banner panel" id="turn-banner" hidden aria-live="polite"><span class="eyebrow">COMBATE EM TURNOS</span><h1 id="turn-status"></h1><p id="turn-order"></p></section>
   <div id="combat-labels" hidden>
     <div id="battle-hero" class="actor-label hero-label"><span>Aventureiro</span><progress id="battle-hero-health" aria-label="Vida do aventureiro" max="120" value="120"></progress><small id="battle-hero-text"></small></div>
     <div id="battle-helper" class="actor-label hero-label"><span>Ajudante</span><progress id="battle-helper-health" aria-label="Vida do ajudante na arena" max="120" value="120"></progress><small id="battle-helper-text"></small></div>
-    <button id="enemy-target" class="actor-label enemy-label" aria-label="Atacar cogumelo rosa com ataque básico"><span>Cogumelo rosa</span><progress id="battle-enemy-health" aria-label="Vida do goblin" max="60" value="60"></progress><small id="battle-enemy-text"></small><em>Clique para atacar</em></button>
-    <button id="enemy-back-target" class="actor-label enemy-label" aria-label="Atacar cogumelo silvestre com ataque básico"><span>Cogumelo silvestre</span><progress id="battle-enemy-back-health" aria-label="Vida do goblin batedor" max="50" value="50"></progress><small id="battle-enemy-back-text"></small><em>Protegido pela frente</em></button>
+    <button id="enemy-target" class="actor-label enemy-label" aria-label="Atacar cogumelo rosa com ataque básico"><span>Cogumelo rosa</span><progress id="battle-enemy-health" aria-label="Vida do cogumelo" max="60" value="60"></progress><small id="battle-enemy-text"></small><em>Clique para atacar</em></button>
+    <button id="enemy-back-target" class="actor-label enemy-label" aria-label="Atacar cogumelo silvestre com ataque básico"><span>Cogumelo silvestre</span><progress id="battle-enemy-back-health" aria-label="Vida do cogumelo silvestre" max="50" value="50"></progress><small id="battle-enemy-back-text"></small><em>Protegido pela frente</em></button>
   </div>
   <section class="event-panel panel" aria-label="Registro do jogo">
     <div class="event-heading"><span id="log-heading">MUNDO</span><span class="live-dot"></span></div>
-    <ol id="battle-log" aria-live="polite"><li>Bem-vindo aos Campos de Alpha.</li><li>Clique no chão para caminhar.</li><li>Zonas vermelhas: 22% de chance de goblin por unidade percorrida.</li></ol>
+    <ol id="battle-log" aria-live="polite"><li>Bem-vindo aos Campos de Alpha.</li><li>Clique no chão para caminhar.</li><li>Zonas vermelhas: 22% de chance de cogumelo por unidade percorrida.</li></ol>
     <div class="log-footer" id="log-footer">Esc · Parar caminhada <span>R · Descansar no centro</span></div>
   </section>
   <nav class="action-bar panel" id="battle-actions" aria-label="Ações de combate" hidden>
