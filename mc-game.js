@@ -1,0 +1,541 @@
+(() => {
+  "use strict";
+  const { MAP_SIZE, createPlayer, screenToWorld, destination, moveTo } = IsoMovement;
+  const rules = IsoCombat;
+  const $ = id => document.getElementById(id);
+  const canvas = $('game'), ctx = canvas.getContext('2d');
+  const hero = rules.createHero(), helper = rules.createHelper(hero), encounters = rules.encounterTracker();
+  const world = MCWorld.create(MCScenes);
+  const session = MCSession.create(localStorage, rules, hero, helper);
+  if (session.raw?.scene) world.switchScene(session.raw.scene);
+  const characterVisuals = { hero: 'male', helper: 'female', enemy: 'mushroom', 'enemy-back': 'mushroom' };
+  let walking = false, walkFacing = 0;
+  const helperConfig = { enabled: true, formation: 'front' }, statControls = [];
+  const actorLabels = { hero: ['battle-hero', 'battle-hero-health', 'battle-hero-text'], helper: ['battle-helper', 'battle-helper-health', 'battle-helper-text'], enemy: ['enemy-target', 'battle-enemy-health', 'battle-enemy-text'], 'enemy-back': ['enemy-back-target', 'battle-enemy-back-health', 'battle-enemy-back-text'] };
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let player = world.spawn(), camera = { ...player }, target = null, marker = null;
+  if (session.raw?.position && Number.isFinite(session.raw.position.x) && Number.isFinite(session.raw.position.y)) {
+    const c = MCWorld.nearest(world.scene.collision, session.raw.position, 4);
+    if (c) player = { x: (c.x+.5)*20, y: (c.y+.5)*20 };
+  }
+  if (session.raw?.visuals) for (const id of ['hero','helper']) if (['male','female','rectangle'].includes(session.raw.visuals[id])) characterVisuals[id] = session.raw.visuals[id];
+  if (session.raw?.formation === 'back') helperConfig.formation = 'back';
+  if (typeof session.raw?.helperEnabled === 'boolean') helperConfig.enabled = session.raw.helperEnabled;
+  let encounterDistance = 0, saveAge = 0, pendingInteraction = null;
+  let width = 0, height = 0, tileWidth = 64, tileHeight = 32, previousTime = null;
+  let battle = null, animation = null, queue = [], visualHp = { hero: hero.hp, enemy: 60 };
+  let floats = [], clock = 0, executingRound = null;
+  let skillsOwner = hero, pendingSkill = null;
+  const busy = () => Boolean(animation || queue.length);
+  function save() {
+    if (battle) return;
+    session.save({scene:world.scene.id,position:{...player},visuals:characterVisuals,formation:helperConfig.formation,helperEnabled:helperConfig.enabled});
+    $('save-status').textContent = session.status;
+  }
+  function updateCampaign() {
+    const p=session.state;
+    $('campaign-level').textContent=String(p.level).padStart(2,'0');
+    $('campaign-wallet').textContent=p.gold+' moedas · '+p.xp+'/'+p.level*60+' EXP';
+    $('quest-summary').textContent=({available:'Converse com o Guia para começar.',active:'Cogumelos: '+p.kills+'/3 · Explore os arredores.',ready:'Volte ao Guia para receber sua recompensa.',done:'Missão concluída. Continue explorando.'})[p.quest];
+    $('inventory-summary').textContent=p.potions+' poções · '+p.gold+' moedas';
+    $('travel').textContent=world.scene.safe?'Explorar arredores':'Voltar à vila';
+    for(const id of ['travel','talk-guide','drink-potion','buy-potion','quest-action','heal-party'])$(id).disabled=Boolean(battle);
+    $('explore-legend').textContent=world.scene.safe?'Área segura · NPC e suprimentos':'Área de encontros · Cogumelos';
+    $('scene-name').textContent=battle?'Arena de Xuất Vân':world.scene.name;
+    save();
+  }
+
+  function showLog(messages) {
+    $('battle-log').replaceChildren(...messages.map(message => {
+      const li = document.createElement('li'); li.textContent = message.replace(/goblins/gi,'cogumelos'); return li;
+    }));
+    $('battle-log').scrollTop = $('battle-log').scrollHeight;
+  }
+  function resources() {
+    const values = rules.derived(hero.stats), helperValues = rules.derived(helper.stats);
+    const hp = battle ? visualHp.hero : hero.hp;
+    $('hero-hp').textContent = hp + ' / ' + values.maxHp;
+    $('hero-mana').textContent = hero.mana + ' / ' + values.maxMana;
+    $('hero-health').max = values.maxHp; $('hero-health').value = hp;
+    $('hero-mana-bar').max = values.maxMana; $('hero-mana-bar').value = hero.mana;
+    $('derived-stats').textContent = 'Dano físico: ' + values.physical + ' · Dano mágico: ' + values.magic + ' · Velocidade: ' + values.speed;
+    $('helper-hud').hidden = !helperConfig.enabled;
+    $('helper-hud-title').textContent = 'Ajudante · ' + (helperConfig.formation === 'front' ? 'À frente' : 'Atrás');
+    $('helper-health').max = helperValues.maxHp; $('helper-health').value = battle && battle.helper ? visualHp.helper : helper.hp;
+    $('helper-hp').textContent = (battle && battle.helper ? visualHp.helper : helper.hp) + '/' + helperValues.maxHp + ' PV · ' + helper.mana + '/' + helperValues.maxMana + ' mana';
+    $('helper-summary').textContent = 'Vida ' + helper.hp + '/' + helperValues.maxHp + ' · Mana ' + helper.mana + '/' + helperValues.maxMana;
+    $('formation-hint').textContent = helperConfig.formation === 'front' ? 'O ajudante protege você. Ele precisa cair antes que você possa ser atacado.' : 'Você protege o ajudante. Ele só pode ser atacado depois que você cair.';
+    $('helper-skills').textContent = rules.skills(helper).map(skill => skill.name + ': ' + skill.damage + ' dano / ' + skill.cost + ' mana').join(' · ');
+    $('helper-enabled').disabled = Boolean(battle);
+    $('helper-front').disabled = Boolean(battle); $('helper-back').disabled = Boolean(battle);
+    $('helper-front').setAttribute('aria-pressed', String(helperConfig.formation === 'front'));
+    $('helper-back').setAttribute('aria-pressed', String(helperConfig.formation === 'back'));
+    for (const control of statControls) {
+      control.value.textContent = control.unit.stats[control.key];
+      control.minus.disabled = Boolean(battle) || control.unit.stats[control.key] <= 1;
+      control.plus.disabled = Boolean(battle) || control.unit.stats[control.key] >= 99;
+    }
+    renderSkillsPanel();
+    updateCampaign();
+  }
+  function renderSkillsPanel() {
+    $('skills-hero').setAttribute('aria-pressed', String(skillsOwner.id === 'hero'));
+    $('skills-helper').setAttribute('aria-pressed', String(skillsOwner.id === 'helper'));
+    $('quick-cast').checked = skillsOwner.quickCast;
+    $('quick-cast').disabled = busy();
+    $('quick-cast-help').textContent = skillsOwner.name + ' · ' + (skillsOwner.quickCast ? 'Ligado: o botão prepara a ação no primeiro alvo permitido.' : 'Desligado: selecione uma habilidade e clique no inimigo para confirmar. Esc cancela a seleção.');
+    $('skills-lock-note').textContent = battle ? 'Níveis e gemas ficam bloqueados durante o combate. O modo de disparo pode mudar durante a escolha.' : 'Cada personagem tem níveis, gemas e modo de disparo independentes. Troque ou remova a gema pelo menu.';
+    for (const skill of rules.skills(skillsOwner)) {
+      const prefix = 'book-' + skill.id;
+      $(prefix + '-name').textContent = skill.name;
+      $(prefix + '-level').textContent = 'Nv. ' + skill.level + ' / ' + rules.MAX_SKILL_LEVEL;
+      $(prefix + '-stats').textContent = skill.damage + ' dano ' + (skill.magic ? 'mágico' : 'físico') + ' · ' + skill.cost + ' mana';
+      $(prefix + '-upgrade').disabled = Boolean(battle) || skill.level >= rules.MAX_SKILL_LEVEL;
+      $(prefix + '-upgrade').textContent = skill.level >= rules.MAX_SKILL_LEVEL ? 'Nível máximo' : 'Subir nível +';
+      $(prefix + '-upgrade').setAttribute('aria-label', 'Melhorar ' + skill.name + ' de ' + skillsOwner.name);
+      $(prefix + '-gem').value = skill.gem;
+      $(prefix + '-gem').disabled = Boolean(battle);
+      $(prefix + '-gem').setAttribute('aria-label', 'Gema de ' + skill.name + ' de ' + skillsOwner.name);
+    }
+  }
+  function renderBattle() {
+    if (!battle) return;
+    const active = battle.status === 'active', resolving = busy(), actor = rules.currentUnit(battle);
+    $('turn-status').textContent = resolving ? 'Executando rodada…' : active ? (pendingSkill ? 'Escolha o alvo: ' : 'Escolha: ') + actor.name : battle.status === 'victory' ? 'Vitória!' : 'Seu grupo foi derrotado';
+    $('turn-order').textContent = 'Rodada ' + (resolving ? executingRound : battle.round) + ' · ' + (resolving ? 'Ações em ordem de Agilidade' : active ? 'Escolha todas as ações antes dos ataques' : 'Combate encerrado');
+    for (const unit of battle.units) {
+      const [label, bar, text] = actorLabels[unit.id], values = rules.derived(unit.stats);
+      const protectedVisually = battle.units.some(other => other.side === unit.side && visualHp[other.id] > 0 && other.rank < unit.rank);
+      $(label).hidden = false;
+      $(bar).max = values.maxHp; $(bar).value = visualHp[unit.id];
+      $(text).textContent = visualHp[unit.id] + '/' + values.maxHp + ' PV · ' + (visualHp[unit.id] <= 0 ? 'Caído' : protectedVisually ? 'Protegido' : 'Linha de frente');
+      $(label).classList.toggle('protected', protectedVisually);
+      $(label).classList.toggle('choosing', active && !resolving && actor?.id === unit.id);
+      if (unit.side === 'enemy') {
+        $(label).disabled = !active || resolving || unit.hp <= 0 || rules.isProtected(battle, unit);
+        $(label).title = rules.isProtected(battle, unit) ? 'Derrote o monstro da frente primeiro' : 'Ataque básico no alvo';
+        $(label).classList.toggle('awaiting-target', Boolean(pendingSkill) && !$(label).disabled);
+      }
+    }
+    const actions = rules.skills(actor || hero);
+    for (const [id, skill] of [['basic-attack', actions[0]], ['physical-attack', actions[1]], ['skill-attack', actions[2]]]) {
+      $(id).disabled = !active || resolving || !actor || actor.mana < skill.cost;
+      $(id).hidden = !active && !resolving;
+      $(id).title = skill.name + ' · ' + skill.damage + ' dano · ' + skill.cost + ' mana';
+      $(id).setAttribute('aria-pressed', String(pendingSkill?.actor === actor?.id && pendingSkill?.action === skill.id));
+    }
+    $('basic-damage').textContent = actions[0].damage + ' físico';
+    $('physical-name').textContent = actions[1].name;
+    $('physical-cost').textContent = actions[1].cost + ' mana';
+    $('magic-name').textContent = actions[2].name;
+    $('magic-cost').textContent = actions[2].cost + ' mana';
+    $('action-owner').textContent = resolving ? 'Aguarde os ataques' : active ? 'Ação de ' + actor.name : 'Fim da batalha';
+    $('target-prompt').hidden = !active || resolving;
+    $('target-prompt-text').textContent = active && !resolving ? pendingSkill ? rules.skills(actor).find(skill => skill.id === pendingSkill.action).name + ' · Clique no inimigo' : actor.quickCast ? 'Disparo rápido ligado' : 'Disparo rápido off · Selecione uma habilidade' : '';
+    $('cancel-target').hidden = !pendingSkill;
+    $('skill-description').textContent = active && !resolving ? '1 Básico · 2 Físico · 3 Mágico. Todos os ataques respeitam a linha de frente.' : '';
+    $('skill-description').hidden = !active || resolving;
+    $('battle-continue').hidden = active || resolving;
+    $('battle-continue').textContent = battle.status === 'defeat' || hero.hp <= 0 ? 'Retornar ao centro →' : 'Continuar explorando →';
+    resources();
+  }
+  function startNextAnimation() {
+    if (!queue.length) { animation = null; executingRound = null; if (battle) showLog(battle.log); renderBattle(); return; }
+    animation = { ...queue.shift(), elapsed: 0, applied: false };
+    renderBattle();
+  }
+  function animateEvents() { queue.push(...battle.events.splice(0)); startNextAnimation(); }
+  function startEncounter() {
+    save(); world.stop(); pendingInteraction=null;
+    target = null; marker = null; floats = []; pendingSkill = null;
+    const enemies = rules.createEnemies();
+    enemies[0].name='Cogumelo rosa'; enemies[1].name='Cogumelo silvestre';
+    visualHp = Object.fromEntries([hero, helper, ...enemies].map(unit => [unit.id, unit.hp]));
+    battle = rules.startBattle(hero, enemies, { helper: helperConfig.enabled ? helper : null, formation: helperConfig.formation });
+    $('game-shell').classList.add('is-battle');
+    for (const id of ['turn-banner', 'combat-labels', 'battle-actions']) $(id).hidden = false;
+    for (const id of Object.keys(actorLabels)) $(actorLabels[id][0]).hidden = !battle.units.some(unit => unit.id === id);
+    $('world-hint').hidden = true; $('log-footer').hidden = true;
+    $('scene-name').textContent = 'Arena dos campos'; $('zone-status').textContent = 'Encontro · Dois cogumelos';
+    $('log-heading').textContent = 'COMBATE'; $('rest').disabled = true;
+    closePanels();
+    showLog(['Cogumelos à vista! Escolha as ações do grupo antes da rodada.', 'A linha de frente protege quem está atrás.']);
+    renderBattle(); $('basic-attack').focus();
+  }
+  function attack(action, targetId) {
+    if (!battle || busy()) return;
+    const chosenRound = battle.round;
+    if (rules.act(battle, action, targetId)) { pendingSkill = null; closePanels(); if (battle.events.length) executingRound = chosenRound; animateEvents(); }
+  }
+  function chooseSkill(action) {
+    if (!battle || busy() || battle.status !== 'active') return;
+    const actor = rules.currentUnit(battle), skill = rules.skills(actor).find(entry => entry.id === action);
+    if (!skill || actor.mana < skill.cost) return;
+    if (actor.quickCast) { attack(action); return; }
+    pendingSkill = { actor: actor.id, action }; closePanels(); renderBattle();
+  }
+  function chooseTarget(targetId) {
+    if (!battle || busy() || battle.status !== 'active') return;
+    const actor = rules.currentUnit(battle);
+    if (actor.quickCast) attack('basic', targetId);
+    else if (pendingSkill?.actor === actor.id) attack(pendingSkill.action, targetId);
+    else showLog(['Selecione uma habilidade na barra antes de clicar no alvo.']);
+  }
+  $('enemy-target').addEventListener('click', () => chooseTarget('enemy'));
+  $('enemy-back-target').addEventListener('click', () => chooseTarget('enemy-back'));
+  $('basic-attack').addEventListener('click', () => chooseSkill('basic'));
+  $('physical-attack').addEventListener('click', () => chooseSkill('physical'));
+  $('skill-attack').addEventListener('click', () => chooseSkill('skill'));
+  $('cancel-target').addEventListener('click', () => { pendingSkill = null; renderBattle(); });
+  $('battle-continue').addEventListener('click', () => {
+    if (!battle || busy() || battle.status === 'active') return;
+    const defeated = battle.status === 'defeat' || hero.hp <= 0;
+    const reward=defeated?'Seu grupo se recuperou na vila.':session.victory();
+    if (defeated) { rules.recover(hero); rules.recover(helper); player = world.switchScene('village'); camera = { ...player }; }
+    battle = null; animation = null; queue = []; floats = []; pendingSkill = null;
+    encounters.distance = 0; encounters.grace = 3;
+    $('game-shell').classList.remove('is-battle');
+    for (const id of ['turn-banner', 'combat-labels', 'battle-actions']) $(id).hidden = true;
+    $('world-hint').hidden = false; $('log-footer').hidden = false;
+    $('scene-name').textContent = 'Campos de Alpha'; $('log-heading').textContent = 'MUNDO'; $('rest').disabled = false;
+    encounterDistance=0;
+    showLog([reward, 'Converse com o Guia na vila para descansar e receber missões.']);
+    resources(); canvas.focus();
+  });
+  function rest() {
+    if (battle) return;
+    target = null; marker = null; pendingInteraction=null; world.stop(); player = world.switchScene('village'); camera = { ...player };
+    rules.recover(hero); rules.recover(helper); encounters.distance = 0; encounters.grace = 3;
+    resources(); showLog(['O grupo retornou ao centro.', 'Vida e mana de ambos completamente recuperadas.']);
+  }
+  $('rest').addEventListener('click', rest);
+  for (const id of ['hero', 'helper']) $(id + '-visual').addEventListener('change', () => { characterVisuals[id] = $(id + '-visual').value; });
+  function closePanels() {
+    for (const [panel, toggle] of [['attributes-panel', 'attributes-toggle'], ['helper-panel', 'helper-toggle'], ['skills-panel', 'skills-toggle']]) { $(panel).hidden = true; $(toggle).setAttribute('aria-expanded', 'false'); }
+    for(const id of ['inventory-panel','guide-dialog'])$(id).hidden=true;
+  }
+  function togglePanel(panel, toggle, close) {
+    const open = $(panel).hidden; closePanels();
+    if (open) { $(panel).hidden = false; $(toggle).setAttribute('aria-expanded', 'true'); target = null; pendingInteraction=null; world.stop(); $(close).focus(); }
+    else $(toggle).focus();
+  }
+  $('attributes-toggle').addEventListener('click', () => togglePanel('attributes-panel', 'attributes-toggle', 'attributes-close'));
+  $('attributes-close').addEventListener('click', () => { closePanels(); $('attributes-toggle').focus(); });
+  $('helper-toggle').addEventListener('click', () => togglePanel('helper-panel', 'helper-toggle', 'helper-close'));
+  $('helper-close').addEventListener('click', () => { closePanels(); $('helper-toggle').focus(); });
+  $('skills-toggle').addEventListener('click', () => { togglePanel('skills-panel', 'skills-toggle', 'skills-close'); renderSkillsPanel(); });
+  $('skills-close').addEventListener('click', () => { closePanels(); $('skills-toggle').focus(); });
+  for (const unit of [hero, helper]) $('skills-' + unit.id).addEventListener('click', () => { skillsOwner = unit; renderSkillsPanel(); });
+  $('quick-cast').addEventListener('change', () => {
+    if (busy()) { renderSkillsPanel(); return; }
+    skillsOwner.quickCast = $('quick-cast').checked; pendingSkill = null;
+    if (battle) renderBattle(); else renderSkillsPanel();
+  });
+  for (const id of ['basic', 'physical', 'skill']) {
+    $('book-' + id + '-upgrade').addEventListener('click', () => { if (!battle && rules.upgradeSkill(skillsOwner, id)) resources(); });
+    $('book-' + id + '-gem').addEventListener('change', () => { if (!battle) rules.setGem(skillsOwner, id, $('book-' + id + '-gem').value); resources(); });
+  }
+  $('helper-enabled').addEventListener('change', () => { if (!battle) { helperConfig.enabled = $('helper-enabled').checked; resources(); } });
+  for (const formation of ['front', 'back']) $('helper-' + formation).addEventListener('click', () => { if (!battle) { helperConfig.formation = formation; resources(); } });
+  const descriptions = [
+    ['Agilidade', 'agility', '1 ponto = 1 velocidade'], ['Força', 'strength', '1 ponto = 3 dano físico'],
+    ['Vitalidade', 'vitality', '1 ponto = 10 vida'], ['Inteligência', 'intelligence', '1 ponto = 3 dano mágico'], ['Sabedoria', 'wisdom', '1 ponto = 10 mana']
+  ];
+  for (const [unit, container] of [[hero, 'attributes-list'], [helper, 'helper-attributes-list']]) {
+    for (const [label, key, hint] of descriptions) {
+      const dt = document.createElement('dt'), detail = document.createElement('small');
+      dt.textContent = label; detail.textContent = hint; dt.append(detail);
+      const dd = document.createElement('dd'), minus = document.createElement('button'), plus = document.createElement('button'), value = document.createElement('span');
+      minus.textContent = '−'; plus.textContent = '+';
+      minus.setAttribute('aria-label', 'Diminuir ' + label + ' de ' + unit.name); plus.setAttribute('aria-label', 'Aumentar ' + label + ' de ' + unit.name);
+      for (const [button, delta] of [[minus, -1], [plus, 1]]) button.addEventListener('click', () => { if (!battle && rules.changeStat(unit, key, delta)) resources(); });
+      dd.append(minus, value, plus); $(container).append(dt, dd); statControls.push({ unit, key, minus, plus, value });
+    }
+  }
+  $('fullscreen').hidden = !document.fullscreenEnabled;
+  $('fullscreen').addEventListener('click', async () => {
+    try { if (document.fullscreenElement) await document.exitFullscreen(); else await $('game-shell').requestFullscreen(); }
+    catch { showLog(['A tela já ocupa a janela. Tela cheia não disponível neste navegador.']); }
+  });
+  function resize() {
+    const rect = canvas.getBoundingClientRect(); width = rect.width; height = rect.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    tileWidth = Math.max(42, Math.min(80, width / 16)); tileHeight = tileWidth / 2;
+  }
+  function project(x, y) {
+    return world.project({x,y},camera,width,height);
+  }
+  function polygon(points, fill, stroke) {
+    ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+  }
+  function rectangleActor(point, color, scale = 1, hit = false, dead = false) {
+    ctx.save(); ctx.translate(point.x, point.y);
+    ctx.fillStyle = '#08140d70'; ctx.beginPath(); ctx.ellipse(0, 2, 15 * scale, 6 * scale, 0, 0, Math.PI * 2); ctx.fill();
+    if (dead) { ctx.rotate(-Math.PI / 2); ctx.globalAlpha = .35; }
+    ctx.fillStyle = hit ? '#fff3ce' : color;
+    ctx.fillRect(-10 * scale, -42 * scale, 20 * scale, 42 * scale);
+    ctx.strokeStyle = hit ? '#ffffff' : '#e1d5a580'; ctx.lineWidth = 1;
+    ctx.strokeRect(-10 * scale + .5, -42 * scale + .5, 20 * scale - 1, 42 * scale - 1);
+    ctx.restore();
+  }
+  function characterActor(id, point, options, fallbackColor, fallbackScale) {
+    const model = characterVisuals[id];
+    const renderer = globalThis.MCSprites;
+    if (!renderer || model === 'rectangle') { rectangleActor(point, fallbackColor, fallbackScale, options.hit, options.state === 4); return false; }
+    ctx.save(); ctx.fillStyle = '#08140d60'; ctx.beginPath(); ctx.ellipse(point.x, point.y + 2, 18 * options.scale, 7 * options.scale, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    if (renderer.draw(ctx, model, point, options)) return true;
+    rectangleActor(point, fallbackColor, fallbackScale, options.hit, options.state === 4);
+    return false;
+  }
+  function drawMarker() {
+    if (!marker) return;
+    const duration = reducedMotion ? .18 : .9, age = clock - marker.time;
+    if (age >= duration) { marker = null; return; }
+    const p = Math.max(0, age / duration), ease = 1 - Math.pow(1 - p, 2);
+    const anchor = project(marker.x, marker.y), center = { x: 0, y: 0 };
+    ctx.save(); ctx.translate(anchor.x, anchor.y); ctx.scale(.62, .62);
+    const radius = reducedMotion ? .3 : 1.05 * (1 - ease) + .16;
+    const parabola = reducedMotion ? 0 : 4 * p * (1 - p);
+    const alpha = p > .75 ? (1 - p) / .25 : 1;
+    ctx.save();
+    ctx.transform(tileWidth / 2, tileHeight / 2, -tileWidth / 2, tileHeight / 2, center.x, center.y);
+    ctx.globalAlpha = alpha; ctx.strokeStyle = '#baff83'; ctx.lineWidth = .035;
+    ctx.beginPath(); ctx.arc(0, 0, .18 + p * .06, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    // Cada seta é uma fita curva no plano radial/vertical, e não uma hélice no chão.
+    // Projetar também a altura deixa a cauda elevada e a ponta dobrada para o centro.
+    const directions = [0, 1, 2, 3].sort((a, b) => {
+      const depth = i => Math.cos(i * Math.PI / 2) + Math.sin(i * Math.PI / 2);
+      return depth(a) - depth(b);
+    });
+    for (const i of directions) {
+      ctx.save();
+      const angle = i * Math.PI / 2, c = Math.cos(angle), s = Math.sin(angle);
+      const point = (radial, lateral, elevation) => {
+        const x = c * (radius + radial) - s * lateral;
+        const y = s * (radius + radial) + c * lateral;
+        return { x: center.x + (x - y) * tileWidth / 2,
+          y: center.y + (x + y) * tileHeight / 2 - elevation * tileWidth * .65 - parabola * 9 };
+      };
+      const move = q => ctx.moveTo(q.x, q.y), line = q => ctx.lineTo(q.x, q.y);
+      const curve = (a, b) => ctx.quadraticCurveTo(a.x, a.y, b.x, b.y);
+      ctx.globalAlpha = alpha; ctx.fillStyle = i < 2 ? '#a4ff5e' : '#78ef35';
+      ctx.strokeStyle = '#d3ff9e'; ctx.lineWidth = .65;
+      ctx.shadowColor = '#7aff3c'; ctx.shadowBlur = reducedMotion ? 0 : 3;
+      ctx.beginPath(); move(point(.55, -.06, .65));
+      curve(point(.17, -.06, .61), point(.10, -.06, .06));
+      line(point(.18, -.20, .09)); line(point(-.16, 0, 0)); line(point(.18, .20, .09));
+      line(point(.10, .06, .06)); curve(point(.17, .06, .61), point(.55, .06, .65));
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Reflexo na parte elevada reforça a dobra tridimensional da fita.
+      ctx.shadowBlur = 0; ctx.strokeStyle = '#e4ffc480'; ctx.lineWidth = .8;
+      ctx.beginPath(); move(point(.53, 0, .60)); curve(point(.22, 0, .55), point(.15, 0, .08)); ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+  function sceneActors() {
+    const nav=world.scene.collision;
+    const at=(x,y)=>{const c=MCWorld.nearest(nav,{x,y},15);return c?{x:(c.x+.5)*nav.cell,y:(c.y+.5)*nav.cell}:world.spawn();};
+    return world.scene.safe?[{id:'guide',name:'Guia de Xuất Vân',...at(275,1052),model:'guide'}]:
+      [[1780,900],[2050,1100],[1850,1250]].map(([x,y],i)=>({id:'mushroom-'+i,name:'Cogumelo rosa',...at(x,y),model:'mushroom'}));
+  }
+  function drawWorld() {
+    camera=world.camera(player,width,height);
+    world.draw(ctx,camera,width,height); drawMarker();
+    const entities=sceneActors().map(unit=>({...unit,point:project(unit.x,unit.y)}));
+    entities.push({id:'hero',name:'Aventureiro',point:project(player.x,player.y),model:characterVisuals.hero});
+    if(helperConfig.enabled&&helper.hp>0)entities.push({id:'helper',name:'Ajudante',point:project(player.x+38,player.y+24),model:characterVisuals.helper});
+    for(const unit of entities.sort((a,b)=>a.point.y-b.point.y)) {
+      const ally=unit.id==='hero'||unit.id==='helper',p=unit.point;
+      const options={state:ally&&walking?2:0,facing:ally?walkFacing:0,time:clock,scale:world.zoom};
+      if(ally)characterActor(unit.id,p,options,'#e9c786',1);
+      else {
+        ctx.fillStyle='#10251855';ctx.beginPath();ctx.ellipse(p.x,p.y,18,7,0,0,Math.PI*2);ctx.fill();
+        MCSprites.draw(ctx,unit.model,p,options);
+      }
+      ctx.textAlign='center';ctx.font='bold 12px "Segoe UI"';ctx.lineWidth=3;ctx.strokeStyle='#11251c';ctx.fillStyle=unit.id==='guide'?'#ffe8a0':ally?'#f4f5da':'#ffc9ba';
+      const top=p.y-(unit.model==='guide'?100:unit.model==='mushroom'?60:100)*world.zoom;
+      ctx.strokeText(unit.name,p.x,top);ctx.fillText(unit.name,p.x,top);
+      if(unit.id==='guide'){ctx.font='bold 25px sans-serif';ctx.fillStyle='#ffe56f';ctx.fillText(session.state.quest==='ready'?'?':'!',p.x,top-18);}
+    }
+    $('coordinates').textContent='X '+Math.round(player.x)+' / Y '+Math.round(player.y);
+    $('zone-status').textContent=world.scene.safe?'Área segura':'Zona de encontros';
+    $('zone-status').classList.toggle('in-danger',!world.scene.safe);
+  }
+  function arena() {
+    const cx = width * .52, cy = height * .52, radius = Math.min(width * .43, height * .63);
+    const positions = {};
+    if (battle) for (const unit of battle.units) {
+      const direction = unit.side === 'ally' ? 1 : -1, depth = unit.rank === 0 ? .27 : .68;
+      positions[unit.id] = { x: cx + radius * depth * direction, y: cy + radius * depth * .43 * direction };
+    }
+    return { cx, cy, radius, positions };
+  }
+  function drawArena() {
+    const a = arena();
+    ctx.fillStyle = '#344c35'; ctx.fillRect(0, 0, width, height);
+    ctx.save(); ctx.translate(a.cx, a.cy); ctx.scale(1, .5);
+    ctx.fillStyle = '#306b5d'; ctx.beginPath(); ctx.arc(0, 0, a.radius, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7f997059'; ctx.lineWidth = 10; ctx.stroke();
+    ctx.strokeStyle = '#b4b78673'; ctx.lineWidth = 2;
+    for (const radius of [.91, .79, .31]) { ctx.beginPath(); ctx.arc(0, 0, a.radius * radius, 0, Math.PI * 2); ctx.stroke(); }
+    for (let i = 0; i < 40; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI / 20); ctx.fillStyle = i % 2 ? '#c3c39377' : '#8dac8066';
+      ctx.fillRect(a.radius * .82, -4, a.radius * .06, 8); ctx.restore();
+    }
+    ctx.restore();
+    // A primeira posição viva de cada lado protege quem está atrás.
+    for (const side of ['ally', 'enemy']) {
+      const units = battle.units.filter(unit => unit.side === side && visualHp[unit.id] > 0).sort((x,y) => x.rank-y.rank);
+      if (units.length > 1) {
+        const from = a.positions[units[0].id], to = a.positions[units[1].id];
+        ctx.save(); ctx.strokeStyle = '#c8cf7b60'; ctx.setLineDash([5, 6]); ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); ctx.restore();
+      }
+    }
+    const positions = Object.fromEntries(Object.entries(a.positions).map(([id, p]) => [id, { ...p }]));
+    const duration = reducedMotion ? .2 : 1.2, progress = animation ? Math.min(1, animation.elapsed / duration) : 0;
+    const impact = animation && progress >= .5 && progress <= .66;
+    if (animation && !reducedMotion) positions[animation.actor] = IsoMovement.attackPosition(a.positions[animation.actor], a.positions[animation.target], progress);
+    if (animation && animation.magic && progress >= .43 && progress <= .65) {
+      const from = positions[animation.actor], to = a.positions[animation.target];
+      ctx.save(); ctx.strokeStyle = '#b9efff'; ctx.lineWidth = 3; ctx.shadowColor = '#64d2fa'; ctx.shadowBlur = 15;
+      ctx.beginPath(); ctx.moveTo(from.x, from.y - 25); ctx.lineTo(to.x, to.y - 25); ctx.stroke(); ctx.restore();
+    }
+    if (impact) {
+      const p = positions[animation.target];
+      ctx.strokeStyle = animation.magic ? '#a4e7ff' : '#ffe3a1'; ctx.lineWidth = animation.action === 'physical' ? 6 : 3;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y - 23, 25, 15, -.5, -.7, Math.PI * 1.4); ctx.stroke();
+    }
+    const colors = { hero: '#e9c786', helper: '#83c4d6', enemy: '#93ae68', 'enemy-back': '#bd9270' };
+    for (const unit of [...battle.units].sort((x, y) => positions[x.id].y - positions[y.id].y)) {
+      const p = positions[unit.id], hit = impact && animation.target === unit.id;
+      if (unit.side === 'ally' || characterVisuals[unit.id]) {
+        const base = a.positions[unit.id], opponent = battle.units.find(other => other.side !== unit.side && visualHp[other.id] > 0) || battle.enemy;
+        const other = a.positions[opponent.id], renderer = globalThis.MCSprites;
+        let facing = renderer?.direction(other.x - base.x, other.y - base.y) ?? 1;
+        let state = visualHp[unit.id] <= 0 ? 4 : hit ? 5 : 0, spriteProgress = hit ? (progress - .5) / .16 : null;
+        if (animation?.actor === unit.id) {
+          const destination = a.positions[animation.target];
+          facing = renderer?.direction(destination.x - base.x, destination.y - base.y) ?? facing;
+          if (progress < .43 || progress > .66) {
+            state = 2; spriteProgress = null;
+            if (progress > .66) facing = renderer?.direction(base.x - destination.x, base.y - destination.y) ?? facing;
+          } else { state = animation.magic ? 7 : 3; spriteProgress = (progress - .43) / .23; }
+        }
+        const spriteDrawn = characterActor(unit.id, p, { state, facing, time: animation?.actor === unit.id ? animation.elapsed : clock, progress: spriteProgress, hit, scale: width < 560 ? .8 : 1 }, colors[unit.id], width < 560 ? .95 : 1.18);
+        $(actorLabels[unit.id][0]).classList.toggle('sprite-label', spriteDrawn);
+      } else rectangleActor(p, colors[unit.id], width < 560 ? .95 : 1.18, hit, visualHp[unit.id] <= 0);
+      const label = $(actorLabels[unit.id][0]);
+      label.style.left = p.x + 'px'; label.style.top = p.y + 'px';
+      if (unit.hp > 0 && rules.isProtected(battle, unit) && !busy()) {
+        ctx.strokeStyle = '#bad79777'; ctx.beginPath(); ctx.ellipse(p.x, p.y + 1, 21, 10, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+    }
+    for (const f of floats) {
+      const p = a.positions[f.target];
+      ctx.save(); ctx.globalAlpha = Math.max(0, 1 - f.age / 1.1); ctx.font = 'bold 27px "Segoe UI"'; ctx.textAlign = 'center';
+      ctx.lineWidth = 4; ctx.strokeStyle = '#1c211a'; ctx.fillStyle = f.magic ? '#b4e6ff' : '#ffbc90';
+      const y = p.y - 75 - f.age * 35; ctx.strokeText('-' + f.damage, p.x, y); ctx.fillText('-' + f.damage, p.x, y); ctx.restore();
+    }
+  }
+  function updateAnimations(seconds) {
+    floats.forEach(f => f.age += seconds); floats = floats.filter(f => f.age < 1.1);
+    if (!animation) return;
+    animation.elapsed += seconds;
+    const duration = reducedMotion ? .2 : 1.2;
+    if (!animation.applied && animation.elapsed >= duration * .53) {
+      animation.applied = true;
+      visualHp[animation.target] = Math.max(0, visualHp[animation.target] - animation.damage);
+      floats.push({ target: animation.target, damage: animation.damage, magic: animation.magic, age: 0 });
+      const actor = battle.units.find(unit => unit.id === animation.actor), victim = battle.units.find(unit => unit.id === animation.target);
+      showLog([actor.name + ' → ' + victim.name + ': ' + animation.name + ', ' + animation.damage + ' de dano.']);
+      renderBattle();
+    }
+    if (animation.elapsed >= duration) startNextAnimation();
+  }
+  function frame(time) {
+    const seconds = previousTime === null ? 0 : Math.max(0, Math.min((time - previousTime) / 1000, .05));
+    previousTime = time; clock += seconds;
+    if (!battle) {
+      const before = { ...player };
+      if (world.step(player, seconds)) target = null;
+      const dx = player.x - before.x, dy = player.y - before.y;
+      walking = Math.hypot(dx, dy) > .00001;
+      if (walking) walkFacing = MCSprites.direction(dx,dy,walkFacing);
+      if(pendingInteraction && Math.hypot(player.x-pendingInteraction.x,player.y-pendingInteraction.y)<75) {
+        const interact=pendingInteraction; pendingInteraction=null;world.stop();target=null;
+        if(interact.id==='guide')openGuide();else startEncounter();
+      }
+      if(!battle&&!world.scene.safe&&walking) {
+        encounterDistance+=Math.hypot(dx,dy);
+        if(encounterDistance>=100){encounterDistance=0;if(Math.random()<.22)startEncounter();}
+      }
+      saveAge+=seconds;if(saveAge>=2&&!battle){saveAge=0;save();}
+    } else updateAnimations(seconds);
+    ctx.clearRect(0, 0, width, height);
+    if (battle) drawArena(); else drawWorld();
+    requestAnimationFrame(frame);
+  }
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || battle) return;
+    closePanels();
+    canvas.focus();
+    const bounds = canvas.getBoundingClientRect();
+    const point=world.unproject({x:event.clientX-bounds.left,y:event.clientY-bounds.top},camera,width,height);
+    const actor=sceneActors().find(unit=>Math.hypot(point.x-unit.x,point.y-(unit.y-35))<55);
+    pendingInteraction=actor||null;
+    const next = world.destination(player,actor||point);
+    if (next) { target = next; marker = { ...next, time: clock }; }
+    else if(actor&&Math.hypot(player.x-actor.x,player.y-actor.y)<75){if(actor.id==='guide')openGuide();else startEncounter();}
+    else if(!next){pendingInteraction=null;showLog(['Não há caminho livre até esse ponto. Escolha um trecho do chão.']);}
+  });
+  window.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (battle) {
+      if (key === 'escape') { pendingSkill = null; closePanels(); renderBattle(); return; }
+      const action = { '1': 'basic', '2': 'physical', '3': 'skill' }[key];
+      if (action) { event.preventDefault(); chooseSkill(action); } return;
+    }
+    if (key === 'r') { event.preventDefault(); rest(); }
+    if (key === 'escape') { target = null; marker = null; pendingInteraction=null; world.stop(); closePanels(); }
+  });
+  document.addEventListener('visibilitychange', () => { previousTime = null; });
+  new ResizeObserver(resize).observe(canvas);
+  function openGuide(){closePanels();$('guide-dialog').hidden=false;$('guide-text').textContent='Bem-vindo! Posso ajudar você a testar a exploração e o combate nos arredores.';$('quest-action').textContent=session.state.quest==='ready'?'Receber recompensa':session.state.quest==='available'?'Aceitar missão':'Ver missão';}
+  $('travel').addEventListener('click',()=>{
+    if(battle)return;closePanels();target=null;marker=null;pendingInteraction=null;encounterDistance=0;
+    player=world.switchScene(world.scene.safe?'outskirts':'village');camera=world.camera(player,width,height);
+    showLog([world.scene.name,world.scene.safe?'Converse com o Guia para descansar ou receber uma missão.':'Clique em um cogumelo para enfrentá-lo. Caminhar também pode gerar encontros.']);resources();
+  });
+  $('talk-guide').addEventListener('click',()=>{
+    if(battle)return;
+    if(!world.scene.safe){showLog(['O Guia está na vila. Use Voltar à vila.']);return;}
+    const guide=sceneActors()[0];closePanels();pendingInteraction=guide;target=world.destination(player,guide);marker=target?{...target,time:clock}:null;
+    showLog(['Caminhando até o Guia…']);
+  });
+  $('inventory-toggle').addEventListener('click',()=>{const open=$('inventory-panel').hidden;closePanels();$('inventory-panel').hidden=!open;world.stop();target=null;});
+  $('inventory-close').addEventListener('click',closePanels);
+  $('guide-close').addEventListener('click',closePanels);
+  $('quest-action').addEventListener('click',()=>{if(battle)return;$('guide-text').textContent=session.quest();resources();});
+  $('drink-potion').addEventListener('click',()=>{if(battle)return;showLog([session.potion()]);resources();});
+  $('buy-potion').addEventListener('click',()=>{if(battle)return;$('guide-text').textContent=session.buy();resources();});
+  $('heal-party').addEventListener('click',()=>{if(battle)return;rules.recover(hero);rules.recover(helper);$('guide-text').textContent='Todo o grupo recuperou vida e mana.';resources();});
+  window.addEventListener('pagehide',save);
+  for(const id of ['hero','helper'])$(id+'-visual').value=characterVisuals[id];
+  $('helper-enabled').checked=helperConfig.enabled;
+  showLog(['Cliente moderno · MC Main','Clique no chão para caminhar. Use Guia para iniciar a missão de teste.','Progresso local: salvo automaticamente fora de combate.']);
+  resources(); resize(); requestAnimationFrame(frame);
+  if ('serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:') {
+    let refreshing = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return; refreshing = true; location.reload();
+    });
+    navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Modo offline indisponível:', error));
+  }
+})();

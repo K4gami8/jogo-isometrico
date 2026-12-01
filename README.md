@@ -1,5 +1,7 @@
 # Projeto Alpha — jogo 2D isométrico
 
+**Cliente moderno MC:** abra [mc.html](mc.html) para testar dois mapas originais com obstáculos, NPC, cogumelos, missão, bolsa, progressão e save local. Instruções, arquitetura e limites da migração em [MC_CLIENT.md](MC_CLIENT.md). O Alpha original permanece nesta página.
+
 Protótipo em HTML, CSS e JavaScript, sem dependências de execução. Os aliados usam sprites de teste extraídos da pasta MC fornecida pelo usuário; os monstros permanecem retangulares.
 
 ## Visuais de personagem para teste
@@ -89,4 +91,3 @@ O manifesto e o service worker preparam uma PWA. Em HTTPS ou localhost, navegado
 - [PokéBonk](https://pokebonk.com/) e [notas do aplicativo oficial](https://github.com/CharcherGit/pokebonk-app/releases): distribuição de uma base de jogo web.
 - [Tales of Solaria](https://talesofsolaria.co.uk/games/): RPGs de navegador; não foi confirmado se corresponde à referência mencionada como Contos de Solaria.
 - Magic Campus: referências visuais fornecidas pelo usuário para a disposição da interface e da arena. Sem copiar sprites ou artes.
-

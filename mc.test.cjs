@@ -1,0 +1,41 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const nav=require('./mc-world.js'),session=require('./mc-session.js'),rules=require('./combat.js');
+require('./assets/mc-world/scenes.js');
+test('original collision masks and complete paths reject buildings and diagonal corners',()=>{
+  const village=MCScenes[0];
+  assert.equal(nav.open(village.collision,5,5),false);
+  for(const scene of MCScenes){
+    const start=nav.nearest(scene.collision,scene.spawn), end=nav.nearest(scene.collision,scene.safe?{x:275,y:1052}:{x:1780,y:900});
+    const point=p=>({x:(p.x+.5)*20,y:(p.y+.5)*20});const path=nav.findPath(scene.collision,point(start),point(end));assert.ok(path.length>0);
+    let prev=start;for(const p of path){const c={x:Math.floor(p.x/20),y:Math.floor(p.y/20)};assert.ok(nav.open(scene.collision,c.x,c.y));if(c.x!==prev.x&&c.y!==prev.y){assert.ok(nav.open(scene.collision,c.x,prev.y));assert.ok(nav.open(scene.collision,prev.x,c.y));}prev=c;}
+  }
+  assert.deepEqual(nav.findPath({cell:20,cols:2,rows:2,grid:['10','01']},{x:10,y:10},{x:30,y:30}),[]);
+});
+test('quest, rewards, leveling, inventory and save survive reload without repeated rewards',()=>{
+  let data=null;const storage={getItem:()=>data,setItem:(_,v)=>data=v};const h=rules.createHero(),p=rules.createHelper(h),s=session.create(storage,rules,h,p);
+  s.quest();s.victory();s.victory();assert.equal(s.state.quest,'ready');assert.equal(s.state.level,2);s.quest();const money=s.state.gold;s.quest();assert.equal(s.state.gold,money);
+  h.hp=20;s.potion();assert.equal(h.hp,80);const count=s.state.potions;s.buy();assert.equal(s.state.potions,count+1);
+  s.save({scene:'outskirts'});const h2=rules.createHero(),p2=rules.createHelper(h2),loaded=session.create(storage,rules,h2,p2);
+  assert.equal(loaded.state.quest,'done');assert.equal(loaded.state.gold,s.state.gold);assert.equal(h2.hp,80);assert.equal(loaded.raw.scene,'outskirts');
+});
+test('invalid saves and unavailable storage do not break a new session',()=>{
+  const h=rules.createHero(),p=rules.createHelper(h);const s=session.create({getItem:()=>'{broken',setItem(){throw Error();}},rules,h,p);assert.equal(s.state.level,1);assert.equal(s.save({}),false);
+  session.restoreUnit(h,{stats:{strength:-9,vitality:999},skillbook:{basic:{level:999,gem:'wrong'}}},rules);assert.equal(h.stats.strength,5);assert.equal(h.skillbook.basic.level,1);
+});
+function boot(){
+  const elements=new Map(),ctx=new Proxy({},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});let frame,data=null;
+  function element(id){if(!elements.has(id))elements.set(id,{hidden:!['game','game-shell'].includes(id),checked:true,value:'',style:{},events:{},classList:{add(){},remove(){},toggle(){}},addEventListener(k,v){this.events[k]=v;},setAttribute(){},focus(){},append(){},replaceChildren(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:1280,height:800})});return elements.get(id);}
+  const math=Object.create(Math);math.random=()=>0;
+  const sandbox={Math:math,IsoCombat:rules,IsoMovement:require('./movement.js'),MCWorld:nav,MCScenes,MCSession:session,MCSprites:{draw:()=>true,direction:()=>0},
+    localStorage:{getItem:()=>data,setItem:(_,v)=>data=v},document:{getElementById:element,createElement:()=>element(Symbol()),addEventListener(){}},window:{matchMedia:()=>({matches:false}),addEventListener(){},devicePixelRatio:1},navigator:{},ResizeObserver:class{observe(){}},requestAnimationFrame:f=>frame=f,console};
+  vm.runInNewContext(fs.readFileSync('mc-game.js','utf8'),sandbox);let time=0;return{$:element,tick:(n=1)=>{for(let i=0;i<n;i++){time+=50;frame(time);}},saved:()=>JSON.parse(data)};
+}
+test('modern client walks to original NPC, accepts a quest, plans both actions before fighting and saves rewards',()=>{
+  const a=boot(),$=a.$;a.tick();$('talk-guide').events.click();a.tick(120);assert.equal($('guide-dialog').hidden,false);
+  $('quest-action').events.click();assert.equal(a.saved().progress.quest,'active');$('travel').events.click();a.tick(2);assert.match($('scene-name').textContent,/Arredores/);
+  $('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);
+  assert.match($('turn-status').textContent,/Escolha: Aventureiro/);assert.equal($('hero-health').value,120);
+  $('physical-attack').events.click();assert.match($('turn-status').textContent,/Ajudante/);assert.equal($('battle-enemy-health').value,60);
+  for(let i=0;i<12 && $('battle-continue').hidden;i++){if(!$('skill-attack').disabled)$('skill-attack').events.click();a.tick(125);}
+  assert.equal($('battle-continue').hidden,false);$('battle-continue').events.click();assert.equal(a.saved().progress.gold,50);assert.equal(a.saved().progress.kills,2);
+});

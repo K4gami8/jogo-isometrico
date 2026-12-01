@@ -6,6 +6,7 @@ Requires Pillow. Source files are opened read-only.
 import io
 import json
 import math
+import re
 from pathlib import Path
 import struct
 import sys
@@ -131,7 +132,7 @@ def extract(source, destination, name, anchor):
         return
     frames, unique, cells, lookup = [], [], [], {}
     for display in timeline:
-        frame = Image.new('RGBA', (200, 150))
+        frame = Image.new('RGBA', (max(200, anchor[0]*2+40), max(150, anchor[1]+100)))
         for _, entry in sorted(display.items()):
             bitmap, fill, _ = shapes[entry['shape']]
             a, b, c, d, x, y = multiply(entry['matrix'], fill)
@@ -161,7 +162,7 @@ def extract(source, destination, name, anchor):
         x, y = i % columns * cell_width + 1, i // columns * cell_height + 1
         sheet.paste(img, (x, y))
         cells[i].update(x=x, y=y)
-    ordered = sorted(labels.items(), key=lambda item:item[1])
+    ordered = sorted(((label, start) for label, start in labels.items() if re.fullmatch(r'[0-7]-[0-7]', label)), key=lambda item:item[1])
     animations = {}
     for i, (label, start) in enumerate(ordered):
         end = ordered[i+1][1] if i+1 < len(ordered) else len(frames)
@@ -183,5 +184,9 @@ def extract(source, destination, name, anchor):
 if __name__ == '__main__':
     root = Path(sys.argv[1])
     destination = Path(__file__).resolve().parents[1] / 'assets' / 'mc-test'
-    for name, digest, anchor in [('male', 'b68e68f7e6ed33ca378b507e60664d2b', (100, 102)), ('female', 'd0f31343c4877922fc9201747607b3b3', (87, 101))]:
+    for name, digest, anchor in [('male', 'b68e68f7e6ed33ca378b507e60664d2b', (100, 102)), ('female', 'd0f31343c4877922fc9201747607b3b3', (87, 101)), ('mushroom', '28af28f7cb24a4660eccf8576a787c5d', (60,59)), ('guide', '695827cf4ae73fde8b4f02d84c35cc19', (98,151))]:
         extract(root / 'frontend' / 's' / 'res' / digest, destination, name, anchor)
+    metadata = {name: json.loads((destination / (name+'.json')).read_text()) for name in ['mushroom','guide']}
+    world = destination.parent / 'mc-world'
+    world.mkdir(exist_ok=True)
+    (world / 'sprites.js').write_text('Object.assign(globalThis.MCSpriteData,'+json.dumps(metadata,separators=(',',':'))+');\n',encoding='utf-8')
