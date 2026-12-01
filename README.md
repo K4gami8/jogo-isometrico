@@ -6,7 +6,7 @@ Abra `index.html` em um navegador moderno. Não há dependências nem instalaç�
 
 - **Clique esquerdo ou toque no terreno:** caminhar até o destino; um novo clique muda o trajeto.
 - **Esc:** parar.
-- **R:** reposicionar no centro.
+- **R / Descansar no centro:** retornar ao centro e recuperar vida e mana fora de combate.
 - Cliques fora do terreno são ignorados.
 
 ## Estrutura
@@ -16,9 +16,33 @@ Abra `index.html` em um navegador moderno. Não há dependências nem instalaç�
 - `movement.js`: estado inicial, velocidade e colisão com as bordas do terreno.
 - `game.js`: projeção isométrica, desenho, entrada e loop de animação.
 
-O terreno possui 12 × 12 unidades, com projeção isométrica 2:1. O personagem é um retângulo, sem sprites ou recursos externos. O clique passa pela projeção inversa para obter o destino no terreno. A movimentação usa o tempo entre quadros, mantém velocidade uniforme e para no destino sem ultrapassá-lo. As bordas possuem margem de colisão. Como não há obstáculos, o percurso é uma linha reta; A* pode ser adicionado quando o mapa tiver obstáculos.
+O terreno possui 24 × 24 unidades, com projeção isométrica 2:1. O personagem é um retângulo, sem sprites ou recursos externos. O clique passa pela projeção inversa para obter o destino no terreno. A movimentação usa o tempo entre quadros, mantém velocidade uniforme e para no destino sem ultrapassá-lo. As bordas possuem margem de colisão. Como não há obstáculos, o percurso é uma linha reta; A* pode ser adicionado quando o mapa tiver obstáculos.
 
-Este esqueleto contempla apenas movimentação e limites: não inclui combate, inventário, rede ou persistência. As referências Magic Campus e Contos de Solaria orientam o formato de exploração isométrica.
+## Encontros, atributos e combate
+
+Três zonas vermelhas têm 22% de chance de encontro com um goblin a cada unidade percorrida dentro delas. Ficar parado não gera encontros. Após um combate, há três unidades de deslocamento de proteção. O centro é seguro.
+
+Abra **Atributos** na barra inferior direita para consultar os valores iniciais e os resultados:
+
+| Atributo | Valor inicial | Regra |
+| --- | --- | --- |
+| Agilidade | 6 | 1 ponto = 1 de velocidade |
+| Força | 5 | 1 ponto = 3 de dano físico |
+| Vitalidade | 12 | 1 ponto = 10 de vida |
+| Inteligência | 8 | 1 ponto = 3 de dano mágico |
+| Sabedoria | 6 | 1 ponto = 10 de mana |
+
+Os atributos ainda são fixos; não há níveis ou distribuição de pontos. O personagem começa com 120 de vida e 60 de mana. O goblin tem 60 de vida, 12 de dano físico e velocidade de 4 a 8.
+
+Em cada rodada, quem tem mais velocidade age primeiro. Empates favorecem o jogador. Clique no goblin ou em **Ataque básico** para causar dano físico. **Faísca arcana** causa 24 de dano mágico e custa 10 de mana; mana insuficiente desabilita a habilidade sem consumir turno. O inimigo age automaticamente na sua vez. Um golpe fatal encerra a luta antes de outra ação. Movimento, descanso e retorno ao centro ficam bloqueados durante a luta.
+
+Depois da vitória, continue explorando com os recursos restantes ou descanse no centro. Na derrota, retorne ao centro com vida e mana restauradas. Os combatentes continuam representados por retângulos. Não há inventário, rede ou persistência.
+
+`combat.js` concentra as regras. Para executar os testes:
+
+```powershell
+node --test combat.test.cjs
+```
 
 ## Instalação pelo navegador
 

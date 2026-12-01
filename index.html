@@ -9,22 +9,48 @@
     <link rel="icon" href="icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="style.css" />
     <script src="movement.js" defer></script>
+    <script src="combat.js" defer></script>
     <script src="game.js" defer></script>
   </head>
   <body>
     <main class="game-shell">
       <header>
-        <div><p class="eyebrow">PROTÓTIPO JOGÁVEL · 01</p><h1>Projeto Alpha</h1></div>
-        <span class="badge"><i></i> Ambiente de teste</span>
+        <div><p class="eyebrow">PROTÓTIPO JOGÁVEL · 02</p><h1>Projeto Alpha</h1></div>
+        <span class="badge"><i></i> Exploração & combate</span>
       </header>
       <section class="viewport" aria-label="Área do jogo">
         <canvas id="game" tabindex="0" aria-label="Jogo isométrico. Clique ou toque no terreno para mover. R retorna ao centro. Escape interrompe o movimento."></canvas>
-        <div class="map-label">TERRENO 12 × 12 <span>ESPAÇO DELIMITADO</span></div>
+        <div class="map-label">TERRENO 24 × 24 <span class="danger-legend">■ VERMELHO: RISCO DE GOBLINS</span><span>22% DE CHANCE A CADA UNIDADE PERCORRIDA NA ZONA</span></div>
         <div class="coordinates" id="coordinates" aria-hidden="true">X 6.0 / Y 6.0</div>
+        <div class="zone-status" id="zone-status">Área segura</div>
       </section>
+      <div class="bottom-menu">
+        <div class="resource-panel"><span id="hero-hp"></span><span id="hero-mana"></span><button id="rest">Descansar no centro</button></div>
+        <button id="attributes-toggle" aria-expanded="false" aria-controls="attributes-panel">☰ Atributos</button>
+      </div>
+      <section id="attributes-panel" class="attributes-panel" aria-label="Atributos do personagem" hidden>
+        <div class="panel-title"><h2>Atributos</h2><button id="attributes-close" aria-label="Fechar atributos">×</button></div>
+        <p>Valores iniciais do aventureiro</p>
+        <dl id="attributes-list"></dl>
+        <p id="derived-stats"></p>
+        <small>A maior Agilidade age primeiro. Empates favorecem você.</small>
+      </section>
+      <dialog id="battle-dialog" aria-labelledby="battle-title">
+        <p class="eyebrow">ENCONTRO NA ZONA DE RISCO</p>
+        <h2 id="battle-title">Um goblin apareceu</h2>
+        <p id="turn-status" role="status"></p>
+        <div class="combatants">
+          <div class="combatant"><span class="fighter hero-shape" aria-hidden="true"></span><h3>Aventureiro</h3><p id="battle-hero"></p><progress id="battle-hero-health" aria-label="Vida do aventureiro" max="120" value="120"></progress></div>
+          <button id="enemy-target" class="combatant enemy-target" aria-label="Atacar goblin com ataque básico"><span class="fighter goblin-shape" aria-hidden="true"></span><h3>Goblin</h3><p id="battle-enemy"></p><progress id="battle-enemy-health" aria-label="Vida do goblin" max="60" value="60"></progress><small>Clique para atacar</small></button>
+        </div>
+        <div class="battle-actions"><button id="basic-attack">Ataque básico</button><button id="skill-attack">Faísca arcana · 10 mana</button></div>
+        <p id="skill-description" class="skill-description"></p>
+        <ol id="battle-log" aria-label="Registro de combate" aria-live="polite"></ol>
+        <button id="battle-continue" hidden>Continuar explorando</button>
+      </dialog>
       <footer>
         <div class="instructions"><span><b>Clique no terreno</b> para mover</span><span><kbd>Esc</kbd> parar</span><span><kbd>R</kbd> voltar ao centro</span></div>
-        <p>Sem arte. Só espaço e movimento.</p>
+        <p>Retângulos, exploração e turnos.</p>
       </footer>
     </main>
   </body>

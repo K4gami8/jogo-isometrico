@@ -1,5 +1,5 @@
-const CACHE = "projeto-alpha-v1";
-const ASSETS = ["./", "./index.html", "./style.css", "./movement.js", "./game.js", "./manifest.webmanifest", "./icon.svg"];
+const CACHE = "projeto-alpha-v2";
+const ASSETS = ["./", "./index.html", "./style.css", "./movement.js", "./combat.js", "./game.js", "./manifest.webmanifest", "./icon.svg"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });

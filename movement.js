@@ -1,7 +1,7 @@
 /* Lógica em coordenadas do terreno, independente do canvas. */
 (function (root) {
   "use strict";
-  const MAP_SIZE = 12;
+  const MAP_SIZE = 24;
   const PLAYER_RADIUS = 0.22;
   const SPEED = 3.5; // Unidades do terreno por segundo.
 
