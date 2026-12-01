@@ -251,7 +251,8 @@
     const duration = reducedMotion ? .18 : .9, age = clock - marker.time;
     if (age >= duration) { marker = null; return; }
     const p = Math.max(0, age / duration), ease = 1 - Math.pow(1 - p, 2);
-    const center = project(marker.x, marker.y);
+    const anchor = project(marker.x, marker.y), center = { x: 0, y: 0 };
+    ctx.save(); ctx.translate(anchor.x, anchor.y); ctx.scale(.62, .62);
     const radius = reducedMotion ? .3 : 1.05 * (1 - ease) + .16;
     const parabola = reducedMotion ? 0 : 4 * p * (1 - p);
     const alpha = p > .75 ? (1 - p) / .25 : 1;
@@ -279,17 +280,18 @@
       const curve = (a, b) => ctx.quadraticCurveTo(a.x, a.y, b.x, b.y);
       ctx.globalAlpha = alpha; ctx.fillStyle = i < 2 ? '#a4ff5e' : '#78ef35';
       ctx.strokeStyle = '#d3ff9e'; ctx.lineWidth = .65;
-      ctx.shadowColor = '#7aff3c'; ctx.shadowBlur = reducedMotion ? 0 : 5;
+      ctx.shadowColor = '#7aff3c'; ctx.shadowBlur = reducedMotion ? 0 : 3;
       ctx.beginPath(); move(point(.55, -.06, .65));
-      curve(point(.48, -.06, .10), point(.10, -.06, .06));
+      curve(point(.17, -.06, .61), point(.10, -.06, .06));
       line(point(.18, -.20, .09)); line(point(-.16, 0, 0)); line(point(.18, .20, .09));
-      line(point(.10, .06, .06)); curve(point(.48, .06, .10), point(.55, .06, .65));
+      line(point(.10, .06, .06)); curve(point(.17, .06, .61), point(.55, .06, .65));
       ctx.closePath(); ctx.fill(); ctx.stroke();
       // Reflexo na parte elevada reforça a dobra tridimensional da fita.
       ctx.shadowBlur = 0; ctx.strokeStyle = '#e4ffc480'; ctx.lineWidth = .8;
-      ctx.beginPath(); move(point(.53, 0, .60)); curve(point(.46, 0, .13), point(.15, 0, .08)); ctx.stroke();
+      ctx.beginPath(); move(point(.53, 0, .60)); curve(point(.22, 0, .55), point(.15, 0, .08)); ctx.stroke();
       ctx.restore();
     }
+    ctx.restore();
   }
   function drawWorld() {
     ctx.fillStyle = '#243b2e'; ctx.fillRect(0, 0, width, height);
