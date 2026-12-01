@@ -5,6 +5,8 @@
   const $ = id => document.getElementById(id);
   const canvas = $('game'), ctx = canvas.getContext('2d');
   const hero = rules.createHero(), helper = rules.createHelper(hero), encounters = rules.encounterTracker();
+  const characterVisuals = { hero: 'male', helper: 'female' };
+  let walking = false, walkFacing = 0;
   const helperConfig = { enabled: true, formation: 'front' }, statControls = [];
   const actorLabels = { hero: ['battle-hero', 'battle-hero-health', 'battle-hero-text'], helper: ['battle-helper', 'battle-helper-health', 'battle-helper-text'], enemy: ['enemy-target', 'battle-enemy-health', 'battle-enemy-text'], 'enemy-back': ['enemy-back-target', 'battle-enemy-back-health', 'battle-enemy-back-text'] };
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -174,6 +176,7 @@
     resources(); showLog(['O grupo retornou ao centro.', 'Vida e mana de ambos completamente recuperadas.']);
   }
   $('rest').addEventListener('click', rest);
+  for (const id of ['hero', 'helper']) $(id + '-visual').addEventListener('change', () => { characterVisuals[id] = $(id + '-visual').value; });
   function closePanels() {
     for (const [panel, toggle] of [['attributes-panel', 'attributes-toggle'], ['helper-panel', 'helper-toggle'], ['skills-panel', 'skills-toggle']]) { $(panel).hidden = true; $(toggle).setAttribute('aria-expanded', 'false'); }
   }
@@ -246,6 +249,15 @@
     ctx.strokeRect(-10 * scale + .5, -42 * scale + .5, 20 * scale - 1, 42 * scale - 1);
     ctx.restore();
   }
+  function characterActor(id, point, options, fallbackColor, fallbackScale) {
+    const model = characterVisuals[id];
+    const renderer = globalThis.MCSprites;
+    if (!renderer || model === 'rectangle') { rectangleActor(point, fallbackColor, fallbackScale, options.hit, options.state === 4); return false; }
+    ctx.save(); ctx.fillStyle = '#08140d60'; ctx.beginPath(); ctx.ellipse(point.x, point.y + 2, 18 * options.scale, 7 * options.scale, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    if (renderer.draw(ctx, model, point, options)) return true;
+    rectangleActor(point, fallbackColor, fallbackScale, options.hit, options.state === 4);
+    return false;
+  }
   function drawMarker() {
     if (!marker) return;
     const duration = reducedMotion ? .18 : .9, age = clock - marker.time;
@@ -307,12 +319,12 @@
     ctx.strokeStyle = '#b5c89166'; ctx.beginPath(); ctx.ellipse(camp.x, camp.y, tileWidth * .55, tileHeight * .55, 0, 0, Math.PI * 2); ctx.stroke();
     drawMarker();
     const p = project(player.x, player.y);
-    rectangleActor(p, '#e9c786', .95);
-    ctx.textAlign = 'center'; ctx.font = '11px "Segoe UI"'; ctx.fillStyle = '#e4d4a2'; ctx.fillText('Aventureiro', p.x, p.y - 51);
+    const heroSprite = characterActor('hero', p, { state: walking ? 2 : 0, facing: walkFacing, time: clock, scale: .8 }, '#e9c786', .95);
+    ctx.textAlign = 'center'; ctx.font = '11px "Segoe UI"'; ctx.fillStyle = '#e4d4a2'; ctx.fillText('Aventureiro', p.x, p.y - (heroSprite ? 89 : 51));
     if (helperConfig.enabled && helper.hp > 0) {
-      const companion = { x: p.x + 35, y: p.y + 28 };
-      rectangleActor(companion, '#83c4d6', .85);
-      ctx.fillStyle = '#c0dde0'; ctx.fillText('Ajudante', companion.x, companion.y - 44);
+      const companion = { x: p.x + 50, y: p.y + 33 };
+      const helperSprite = characterActor('helper', companion, { state: walking ? 2 : 0, facing: walkFacing, time: clock, scale: .78 }, '#83c4d6', .85);
+      ctx.fillStyle = '#c0dde0'; ctx.fillText('Ajudante', companion.x, companion.y - (helperSprite ? 85 : 44));
     }
     $('coordinates').textContent = 'X ' + player.x.toFixed(1) + ' / Y ' + player.y.toFixed(1);
     const danger = rules.dangerous(player.x, player.y);
@@ -366,7 +378,22 @@
     const colors = { hero: '#e9c786', helper: '#83c4d6', enemy: '#93ae68', 'enemy-back': '#bd9270' };
     for (const unit of [...battle.units].sort((x, y) => positions[x.id].y - positions[y.id].y)) {
       const p = positions[unit.id], hit = impact && animation.target === unit.id;
-      rectangleActor(p, colors[unit.id], width < 560 ? .95 : 1.18, hit, visualHp[unit.id] <= 0);
+      if (unit.side === 'ally') {
+        const base = a.positions[unit.id], opponent = battle.units.find(other => other.side !== unit.side && visualHp[other.id] > 0) || battle.enemy;
+        const other = a.positions[opponent.id], renderer = globalThis.MCSprites;
+        let facing = renderer?.direction(other.x - base.x, other.y - base.y) ?? 1;
+        let state = visualHp[unit.id] <= 0 ? 4 : hit ? 5 : 0, spriteProgress = hit ? (progress - .5) / .16 : null;
+        if (animation?.actor === unit.id) {
+          const destination = a.positions[animation.target];
+          facing = renderer?.direction(destination.x - base.x, destination.y - base.y) ?? facing;
+          if (progress < .43 || progress > .66) {
+            state = 2; spriteProgress = null;
+            if (progress > .66) facing = renderer?.direction(base.x - destination.x, base.y - destination.y) ?? facing;
+          } else { state = animation.magic ? 7 : 3; spriteProgress = (progress - .43) / .23; }
+        }
+        const spriteDrawn = characterActor(unit.id, p, { state, facing, time: animation?.actor === unit.id ? animation.elapsed : clock, progress: spriteProgress, hit, scale: width < 560 ? .8 : 1 }, colors[unit.id], width < 560 ? .95 : 1.18);
+        $(actorLabels[unit.id][0]).classList.toggle('sprite-label', spriteDrawn);
+      } else rectangleActor(p, colors[unit.id], width < 560 ? .95 : 1.18, hit, visualHp[unit.id] <= 0);
       const label = $(actorLabels[unit.id][0]);
       label.style.left = p.x + 'px'; label.style.top = p.y + 'px';
       if (unit.hp > 0 && rules.isProtected(battle, unit) && !busy()) {
@@ -401,6 +428,9 @@
     if (!battle) {
       const before = { ...player };
       if (moveTo(player, target, seconds)) target = null;
+      const dx = player.x - before.x, dy = player.y - before.y;
+      walking = Math.hypot(dx, dy) > .00001;
+      if (walking && globalThis.MCSprites) walkFacing = globalThis.MCSprites.direction((dx - dy) * tileWidth / 2, (dx + dy) * tileHeight / 2, walkFacing);
       camera = { ...player };
       if (rules.checkEncounter(encounters, before, player)) startEncounter();
     } else updateAnimations(seconds);

@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="style.css" />
   <script src="movement.js" defer></script>
   <script src="combat.js" defer></script>
+  <script src="assets/mc-test/manifest.js" defer></script>
+  <script src="sprites.js" defer></script>
   <script src="game.js" defer></script>
 </head>
 <body>
@@ -57,11 +59,14 @@
   </nav>
   <section id="attributes-panel" class="attributes-panel panel" aria-label="Atributos do personagem" hidden>
     <div class="panel-title"><h2>Atributos</h2><button id="attributes-close" aria-label="Fechar atributos">×</button></div>
-    <p>Ajuste livre fora de combate · 1 a 99</p><dl id="attributes-list"></dl><p id="derived-stats"></p><small>Maior Agilidade age primeiro. Empates favorecem os aliados.</small>
+    <p>Ajuste livre fora de combate · 1 a 99</p>
+    <label class="visual-option">Visual do Aventureiro<select id="hero-visual"><option value="male">MC · Masculino</option><option value="female">MC · Feminino</option><option value="rectangle">Retângulo de teste</option></select></label>
+    <dl id="attributes-list"></dl><p id="derived-stats"></p><small>Maior Agilidade age primeiro. Empates favorecem os aliados.</small>
   </section>
   <section id="helper-panel" class="attributes-panel panel" aria-label="Configuração do ajudante" hidden>
     <div class="panel-title"><h2>Ajudante</h2><button id="helper-close" aria-label="Fechar ajudante">×</button></div>
     <p id="helper-summary"></p>
+    <label class="visual-option">Visual do ajudante<select id="helper-visual"><option value="female">MC · Feminino</option><option value="male">MC · Masculino</option><option value="rectangle">Retângulo de teste</option></select></label>
     <label class="helper-enabled"><input id="helper-enabled" type="checkbox" checked /> Levar ajudante à batalha</label>
     <div class="formation-controls" role="group" aria-label="Formação do ajudante"><button id="helper-front" aria-pressed="true">À frente</button><button id="helper-back" aria-pressed="false">Atrás</button></div>
     <p class="formation-hint" id="formation-hint"></p>

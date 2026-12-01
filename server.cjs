@@ -2,8 +2,8 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
-const allowed = new Set(['index.html', 'style.css', 'game.js', 'movement.js', 'combat.js', 'sw.js', 'icon.svg', 'manifest.webmanifest']);
+const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
+const allowed = new Set(['index.html', 'style.css', 'game.js', 'movement.js', 'combat.js', 'sprites.js', 'sw.js', 'icon.svg', 'manifest.webmanifest', 'assets/mc-test/manifest.js', 'assets/mc-test/male.png', 'assets/mc-test/female.png', 'assets/mc-test/male.json', 'assets/mc-test/female.json']);
 http.createServer((req, res) => {
   const file = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
   if (!allowed.has(file)) { res.writeHead(404); res.end('Not found'); return; }

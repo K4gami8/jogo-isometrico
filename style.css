@@ -103,6 +103,9 @@ h2 { font-size: 21px; font-weight: 500; margin: 0; color: #ead8b0; }
 .is-battle .world-hud { width: 170px; }
 .is-battle #explore-legend, .is-battle #coordinates { display: none; }
 .skills-panel { width: min(440px, calc(100% - 36px)); }
+.actor-label.sprite-label { padding-bottom: 103px; }
+.visual-option { display: grid; gap: 7px; font-size: 11px; color: #b6ccac; margin: 12px 0; }
+.visual-option select { font: inherit; padding: 8px; border: 1px solid #6e8360; border-radius: 4px; background: #1b3026; color: #d6e2cd; }
 .skill-owner-tabs { display: flex; gap: 8px; margin: 15px 0; }
 .skill-owner-tabs button { flex: 1; background: #2c4233; border: 1px solid #738460; border-radius: 4px; padding: 9px; font-size: 12px; }
 .skill-owner-tabs button[aria-pressed="true"] { background: #555234; border-color: #d9bd79; color: #ffe2a5; }

@@ -1,6 +1,12 @@
 # Projeto Alpha — jogo 2D isométrico
 
-Protótipo em HTML, CSS e JavaScript, sem dependências ou artes externas. Personagens e monstros são retângulos.
+Protótipo em HTML, CSS e JavaScript, sem dependências de execução. Os aliados usam sprites de teste extraídos da pasta MC fornecida pelo usuário; os monstros permanecem retangulares.
+
+## Visuais de personagem para teste
+
+O Aventureiro usa o personagem masculino e o ajudante usa o feminino. Ambos têm repouso, caminhada em oito direções e animações na arena. Em **Atributos → Visual do Aventureiro** e **Ajudante → Visual do ajudante**, alterne entre os dois modelos e o retângulo original. Se um atlas não carregar, o retângulo é usado automaticamente.
+
+O renderer mantém os pés ancorados no mesmo ponto do terreno, inclusive ao andar, atacar e retornar. A conversão e a origem dos arquivos estão documentadas em `assets/mc-test/README.md`. As artes de terceiros não são cobertas pela licença do servidor de origem.
 
 ## Jogar
 
@@ -70,7 +76,7 @@ Cada atacante caminha até a distância de contato do alvo, executa o golpe e re
 - `index.html` e `style.css`: interface sobre o mundo.
 - `combat.test.cjs` e `game.test.cjs`: regras e fluxo integrado.
 
-Execute `node --test combat.test.cjs game.test.cjs`.
+Execute `node --test combat.test.cjs game.test.cjs sprites.test.cjs`.
 
 Não há persistência, multiplayer, inventário ou progressão de níveis. Recarregar reinicia os ajustes e os recursos.
 
