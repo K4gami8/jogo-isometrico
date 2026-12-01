@@ -43,6 +43,7 @@
   function enemyAttack(battle) {
     const damage = derived(battle.enemy.stats).physical;
     battle.hero.hp = Math.max(0, battle.hero.hp - damage);
+    battle.events.push({ actor: 'enemy', action: 'basic', damage });
     addLog(battle, `Goblin atacou: ${damage} de dano físico.`);
     endIfNeeded(battle);
   }
@@ -51,7 +52,7 @@
     if (!battle.heroFirst) enemyAttack(battle);
   }
   function startBattle(hero, enemy = createGoblin()) {
-    const battle = { hero, enemy, heroFirst: derived(hero.stats).speed >= derived(enemy.stats).speed, round: 1, status: 'active', log: [] };
+    const battle = { hero, enemy, heroFirst: derived(hero.stats).speed >= derived(enemy.stats).speed, round: 1, status: 'active', log: [], events: [] };
     beginRound(battle);
     return battle;
   }
@@ -62,6 +63,7 @@
     const damage = action === 'skill' ? values.magic : values.physical;
     if (action === 'skill') battle.hero.mana -= SKILL_COST;
     battle.enemy.hp = Math.max(0, battle.enemy.hp - damage);
+    battle.events.push({ actor: 'hero', action, damage });
     addLog(battle, `${action === 'skill' ? 'Faísca arcana' : 'Ataque básico'}: ${damage} de dano ${action === 'skill' ? 'mágico' : 'físico'}.`);
     if (endIfNeeded(battle)) return true;
     if (battle.heroFirst) enemyAttack(battle);

@@ -1,57 +1,57 @@
 <!doctype html>
 <html lang="pt-BR">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Projeto Alpha — protótipo isométrico</title>
-    <meta name="theme-color" content="#192120" />
-    <link rel="manifest" href="manifest.webmanifest" />
-    <link rel="icon" href="icon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="style.css" />
-    <script src="movement.js" defer></script>
-    <script src="combat.js" defer></script>
-    <script src="game.js" defer></script>
-  </head>
-  <body>
-    <main class="game-shell">
-      <header>
-        <div><p class="eyebrow">PROTÓTIPO JOGÁVEL · 02</p><h1>Projeto Alpha</h1></div>
-        <span class="badge"><i></i> Exploração & combate</span>
-      </header>
-      <section class="viewport" aria-label="Área do jogo">
-        <canvas id="game" tabindex="0" aria-label="Jogo isométrico. Clique ou toque no terreno para mover. R retorna ao centro. Escape interrompe o movimento."></canvas>
-        <div class="map-label">TERRENO 24 × 24 <span class="danger-legend">■ VERMELHO: RISCO DE GOBLINS</span><span>22% DE CHANCE A CADA UNIDADE PERCORRIDA NA ZONA</span></div>
-        <div class="coordinates" id="coordinates" aria-hidden="true">X 6.0 / Y 6.0</div>
-        <div class="zone-status" id="zone-status">Área segura</div>
-      </section>
-      <div class="bottom-menu">
-        <div class="resource-panel"><span id="hero-hp"></span><span id="hero-mana"></span><button id="rest">Descansar no centro</button></div>
-        <button id="attributes-toggle" aria-expanded="false" aria-controls="attributes-panel">☰ Atributos</button>
-      </div>
-      <section id="attributes-panel" class="attributes-panel" aria-label="Atributos do personagem" hidden>
-        <div class="panel-title"><h2>Atributos</h2><button id="attributes-close" aria-label="Fechar atributos">×</button></div>
-        <p>Valores iniciais do aventureiro</p>
-        <dl id="attributes-list"></dl>
-        <p id="derived-stats"></p>
-        <small>A maior Agilidade age primeiro. Empates favorecem você.</small>
-      </section>
-      <dialog id="battle-dialog" aria-labelledby="battle-title">
-        <p class="eyebrow">ENCONTRO NA ZONA DE RISCO</p>
-        <h2 id="battle-title">Um goblin apareceu</h2>
-        <p id="turn-status" role="status"></p>
-        <div class="combatants">
-          <div class="combatant"><span class="fighter hero-shape" aria-hidden="true"></span><h3>Aventureiro</h3><p id="battle-hero"></p><progress id="battle-hero-health" aria-label="Vida do aventureiro" max="120" value="120"></progress></div>
-          <button id="enemy-target" class="combatant enemy-target" aria-label="Atacar goblin com ataque básico"><span class="fighter goblin-shape" aria-hidden="true"></span><h3>Goblin</h3><p id="battle-enemy"></p><progress id="battle-enemy-health" aria-label="Vida do goblin" max="60" value="60"></progress><small>Clique para atacar</small></button>
-        </div>
-        <div class="battle-actions"><button id="basic-attack">Ataque básico</button><button id="skill-attack">Faísca arcana · 10 mana</button></div>
-        <p id="skill-description" class="skill-description"></p>
-        <ol id="battle-log" aria-label="Registro de combate" aria-live="polite"></ol>
-        <button id="battle-continue" hidden>Continuar explorando</button>
-      </dialog>
-      <footer>
-        <div class="instructions"><span><b>Clique no terreno</b> para mover</span><span><kbd>Esc</kbd> parar</span><span><kbd>R</kbd> voltar ao centro</span></div>
-        <p>Retângulos, exploração e turnos.</p>
-      </footer>
-    </main>
-  </body>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Projeto Alpha — mundo isométrico</title>
+  <meta name="theme-color" content="#192b25" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="movement.js" defer></script>
+  <script src="combat.js" defer></script>
+  <script src="game.js" defer></script>
+</head>
+<body>
+<main class="game-shell" id="game-shell">
+  <canvas id="game" tabindex="0" aria-label="Mundo isométrico. Clique no terreno para caminhar. Durante o combate, clique no goblin para atacar."></canvas>
+  <section class="hero-hud panel" aria-label="Estado do personagem">
+    <div class="portrait" aria-hidden="true"><i></i></div>
+    <div class="hero-vitals"><div class="hero-heading"><strong>Aventureiro</strong><span>01</span></div>
+      <div class="vital"><progress id="hero-health" aria-label="Vida" max="120" value="120"></progress><span id="hero-hp">120 / 120</span></div>
+      <div class="vital mana"><progress id="hero-mana-bar" aria-label="Mana" max="60" value="60"></progress><span id="hero-mana">60 / 60</span></div>
+    </div>
+  </section>
+  <section class="world-hud panel" aria-label="Informações do mapa">
+    <div class="world-title"><span id="scene-name">Campos de Alpha</span><button id="fullscreen" aria-label="Alternar tela cheia" title="Tela cheia">⛶</button></div>
+    <div id="zone-status">Área segura</div><div id="coordinates" aria-hidden="true">X 12.0 / Y 12.0</div>
+    <small id="explore-legend"><i></i> Vermelho: risco de goblins</small>
+  </section>
+  <section class="turn-banner panel" id="turn-banner" hidden aria-live="polite"><span class="eyebrow">COMBATE EM TURNOS</span><h1 id="turn-status"></h1><p id="turn-order"></p></section>
+  <div id="combat-labels" hidden>
+    <div id="battle-hero" class="actor-label hero-label"><span>Aventureiro</span><progress id="battle-hero-health" aria-label="Vida do aventureiro" max="120" value="120"></progress><small id="battle-hero-text"></small></div>
+    <button id="enemy-target" class="actor-label enemy-label" aria-label="Atacar goblin com ataque básico"><span>Goblin</span><progress id="battle-enemy-health" aria-label="Vida do goblin" max="60" value="60"></progress><small id="battle-enemy-text"></small><em>Clique para atacar</em></button>
+  </div>
+  <section class="event-panel panel" aria-label="Registro do jogo">
+    <div class="event-heading"><span id="log-heading">MUNDO</span><span class="live-dot"></span></div>
+    <ol id="battle-log" aria-live="polite"><li>Bem-vindo aos Campos de Alpha.</li><li>Clique no chão para caminhar.</li><li>Zonas vermelhas: 22% de chance de goblin por unidade percorrida.</li></ol>
+    <div class="log-footer" id="log-footer">Esc · Parar caminhada <span>R · Descansar no centro</span></div>
+  </section>
+  <nav class="action-bar panel" id="battle-actions" aria-label="Ações de combate" hidden>
+    <button id="basic-attack" class="action-slot" title="Ataque básico"><kbd>1</kbd><span class="slot-symbol">↗</span><b>Ataque</b><small id="basic-damage">15 físico</small></button>
+    <button id="skill-attack" class="action-slot magic-slot" title="Faísca arcana"><kbd>2</kbd><span class="slot-symbol">✧</span><b>Faísca</b><small>10 mana</small></button>
+    <p id="skill-description"></p>
+    <button id="battle-continue" hidden>Continuar explorando →</button>
+  </nav>
+  <nav class="bottom-menu panel" aria-label="Menu do personagem">
+    <button id="rest" title="Recuperar vida e mana no centro"><span>⌂</span><b>Descansar</b></button>
+    <button id="attributes-toggle" aria-expanded="false" aria-controls="attributes-panel"><span>☷</span><b>Atributos</b></button>
+  </nav>
+  <section id="attributes-panel" class="attributes-panel panel" aria-label="Atributos do personagem" hidden>
+    <div class="panel-title"><h2>Atributos</h2><button id="attributes-close" aria-label="Fechar atributos">×</button></div>
+    <p>Valores do aventureiro</p><dl id="attributes-list"></dl><p id="derived-stats"></p><small>Maior Agilidade age primeiro. Empates favorecem você.</small>
+  </section>
+  <p class="world-hint" id="world-hint">Clique para explorar <span>·</span> Setas verdes marcam seu destino</p>
+</main>
+</body>
 </html>

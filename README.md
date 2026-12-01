@@ -1,5 +1,13 @@
 # Projeto Alpha — jogo 2D isométrico
 
+## Interface de jogo
+
+O cenário ocupa toda a janela, com câmera acompanhando o personagem. Vida e mana ficam no canto superior esquerdo; mapa e tela cheia no superior direito; registro no inferior esquerdo; descanso e atributos no inferior direito. O botão ⛶ solicita tela cheia real quando o navegador permite.
+
+O clique cria quatro setas verdes animadas apontando para o destino. As setas usam os mesmos eixos e a mesma projeção 2:1 do chão, acompanhando a câmera até o personagem chegar. A preferência de movimento reduzido do sistema simplifica as animações.
+
+Os encontros abrem uma arena no próprio cenário: goblin à esquerda, aventureiro à direita, barras sobre as posições e ações na parte inferior. Ataques físicos têm avanço e retorno, a Faísca tem um projétil e o dano aparece sobre o alvo. Os comandos ficam bloqueados durante a sequência de ações. As regras de atributos e iniciativa permanecem as mesmas. Clique no goblin, use os botões ou as teclas **1** (básico) e **2** (Faísca).
+
 Abra `index.html` em um navegador moderno. Não há dependências nem instalação.
 
 ## Controles
@@ -41,7 +49,7 @@ Depois da vitória, continue explorando com os recursos restantes ou descanse no
 `combat.js` concentra as regras. Para executar os testes:
 
 ```powershell
-node --test combat.test.cjs
+node --test combat.test.cjs game.test.cjs
 ```
 
 ## Instalação pelo navegador

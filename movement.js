@@ -8,10 +8,10 @@
   function createPlayer() { return { x: MAP_SIZE / 2, y: MAP_SIZE / 2 }; }
 
   function clamp(value) { return Math.max(PLAYER_RADIUS, Math.min(MAP_SIZE - PLAYER_RADIUS, value)); }
-  function screenToWorld(screenX, screenY, width, height, tileWidth) {
+  function screenToWorld(screenX, screenY, width, height, tileWidth, camera = { x: MAP_SIZE / 2, y: MAP_SIZE / 2 }) {
     const x = (screenX - width / 2) / (tileWidth / 2);
-    const y = (screenY - height / 2 - 16) / (tileWidth / 4) + MAP_SIZE;
-    return { x: (x + y) / 2, y: (y - x) / 2 };
+    const y = (screenY - height / 2 - 16) / (tileWidth / 4);
+    return { x: camera.x + (x + y) / 2, y: camera.y + (y - x) / 2 };
   }
   function destination(point) {
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || point.x < 0 || point.y < 0 || point.x > MAP_SIZE || point.y > MAP_SIZE) return null;
