@@ -42,6 +42,7 @@
   </section>
   <nav class="action-bar panel" id="battle-actions" aria-label="Ações de combate" hidden>
     <span id="action-owner" class="action-owner"></span>
+    <div id="target-prompt" class="target-prompt" hidden><span id="target-prompt-text"></span><button id="cancel-target" aria-label="Cancelar seleção de habilidade">×</button></div>
     <button id="basic-attack" class="action-slot" title="Ataque básico"><kbd>1</kbd><span class="slot-symbol">↗</span><b>Ataque</b><small id="basic-damage">15 físico</small></button>
     <button id="physical-attack" class="action-slot physical-slot" title="Golpe poderoso"><kbd>2</kbd><span class="slot-symbol">⚔</span><b id="physical-name">Golpe poderoso</b><small id="physical-cost">8 mana</small></button>
     <button id="skill-attack" class="action-slot magic-slot" title="Faísca arcana"><kbd>3</kbd><span class="slot-symbol">✧</span><b id="magic-name">Faísca</b><small id="magic-cost">10 mana</small></button>
@@ -51,6 +52,7 @@
   <nav class="bottom-menu panel" aria-label="Menu do personagem">
     <button id="rest" title="Recuperar vida e mana no centro"><span>⌂</span><b>Descansar</b></button>
     <button id="helper-toggle" aria-expanded="false" aria-controls="helper-panel"><span>♧</span><b>Ajudante</b></button>
+    <button id="skills-toggle" aria-expanded="false" aria-controls="skills-panel"><span>✧</span><b>Habilidades</b></button>
     <button id="attributes-toggle" aria-expanded="false" aria-controls="attributes-panel"><span>☷</span><b>Atributos</b></button>
   </nav>
   <section id="attributes-panel" class="attributes-panel panel" aria-label="Atributos do personagem" hidden>
@@ -66,7 +68,20 @@
     <dl id="helper-attributes-list"></dl>
     <p id="helper-skills"></p><small>Formação e atributos podem ser alterados fora de combate.</small>
   </section>
+<section id="skills-panel" class="attributes-panel skills-panel panel" aria-label="Habilidades do grupo" hidden>
+<div class="panel-title"><h2>Habilidades</h2><button id="skills-close" aria-label="Fechar habilidades">×</button></div>
+<div class="skill-owner-tabs" role="group" aria-label="Personagem das habilidades"><button id="skills-hero" aria-pressed="true">Aventureiro</button><button id="skills-helper" aria-pressed="false">Ajudante</button></div>
+<label class="quick-cast-option"><input id="quick-cast" type="checkbox" checked /> Disparo rápido</label>
+<p id="quick-cast-help"></p>
+<p class="skill-upgrade-hint">Melhorias gratuitas neste protótipo · Nível 1–10 · 1 gema por habilidade. Cada nível extra dá +15% de dano base.</p>
+<div id="skill-cards"><article class="skill-card"><div class="skill-card-heading"><h3 id="book-basic-name"></h3><span id="book-basic-level"></span></div><p id="book-basic-stats"></p><button id="book-basic-upgrade">Subir nível +</button><label>Gema<select id="book-basic-gem" aria-label="Gema da habilidade basic"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select></label></article>
+<article class="skill-card"><div class="skill-card-heading"><h3 id="book-physical-name"></h3><span id="book-physical-level"></span></div><p id="book-physical-stats"></p><button id="book-physical-upgrade">Subir nível +</button><label>Gema<select id="book-physical-gem" aria-label="Gema da habilidade physical"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select></label></article>
+<article class="skill-card"><div class="skill-card-heading"><h3 id="book-skill-name"></h3><span id="book-skill-level"></span></div><p id="book-skill-stats"></p><button id="book-skill-upgrade">Subir nível +</button><label>Gema<select id="book-skill-gem" aria-label="Gema da habilidade skill"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select></label></article></div>
+<p id="skills-lock-note"></p>
+</section>
   <p class="world-hint" id="world-hint">Clique para explorar <span>·</span> Setas verdes marcam seu destino</p>
 </main>
 </body>
 </html>
+
+

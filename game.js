@@ -12,6 +12,7 @@
   let width = 0, height = 0, tileWidth = 64, tileHeight = 32, previousTime = null;
   let battle = null, animation = null, queue = [], visualHp = { hero: hero.hp, enemy: 60 };
   let floats = [], clock = 0, executingRound = null;
+  let skillsOwner = hero, pendingSkill = null;
   const busy = () => Boolean(animation || queue.length);
 
   function showLog(messages) {
@@ -44,11 +45,32 @@
       control.minus.disabled = Boolean(battle) || control.unit.stats[control.key] <= 1;
       control.plus.disabled = Boolean(battle) || control.unit.stats[control.key] >= 99;
     }
+    renderSkillsPanel();
+  }
+  function renderSkillsPanel() {
+    $('skills-hero').setAttribute('aria-pressed', String(skillsOwner.id === 'hero'));
+    $('skills-helper').setAttribute('aria-pressed', String(skillsOwner.id === 'helper'));
+    $('quick-cast').checked = skillsOwner.quickCast;
+    $('quick-cast').disabled = busy();
+    $('quick-cast-help').textContent = skillsOwner.name + ' · ' + (skillsOwner.quickCast ? 'Ligado: o botão prepara a ação no primeiro alvo permitido.' : 'Desligado: selecione uma habilidade e clique no inimigo para confirmar. Esc cancela a seleção.');
+    $('skills-lock-note').textContent = battle ? 'Níveis e gemas ficam bloqueados durante o combate. O modo de disparo pode mudar durante a escolha.' : 'Cada personagem tem níveis, gemas e modo de disparo independentes. Troque ou remova a gema pelo menu.';
+    for (const skill of rules.skills(skillsOwner)) {
+      const prefix = 'book-' + skill.id;
+      $(prefix + '-name').textContent = skill.name;
+      $(prefix + '-level').textContent = 'Nv. ' + skill.level + ' / ' + rules.MAX_SKILL_LEVEL;
+      $(prefix + '-stats').textContent = skill.damage + ' dano ' + (skill.magic ? 'mágico' : 'físico') + ' · ' + skill.cost + ' mana';
+      $(prefix + '-upgrade').disabled = Boolean(battle) || skill.level >= rules.MAX_SKILL_LEVEL;
+      $(prefix + '-upgrade').textContent = skill.level >= rules.MAX_SKILL_LEVEL ? 'Nível máximo' : 'Subir nível +';
+      $(prefix + '-upgrade').setAttribute('aria-label', 'Melhorar ' + skill.name + ' de ' + skillsOwner.name);
+      $(prefix + '-gem').value = skill.gem;
+      $(prefix + '-gem').disabled = Boolean(battle);
+      $(prefix + '-gem').setAttribute('aria-label', 'Gema de ' + skill.name + ' de ' + skillsOwner.name);
+    }
   }
   function renderBattle() {
     if (!battle) return;
     const active = battle.status === 'active', resolving = busy(), actor = rules.currentUnit(battle);
-    $('turn-status').textContent = resolving ? 'Executando rodada…' : active ? 'Escolha: ' + actor.name : battle.status === 'victory' ? 'Vitória!' : 'Seu grupo foi derrotado';
+    $('turn-status').textContent = resolving ? 'Executando rodada…' : active ? (pendingSkill ? 'Escolha o alvo: ' : 'Escolha: ') + actor.name : battle.status === 'victory' ? 'Vitória!' : 'Seu grupo foi derrotado';
     $('turn-order').textContent = 'Rodada ' + (resolving ? executingRound : battle.round) + ' · ' + (resolving ? 'Ações em ordem de Agilidade' : active ? 'Escolha todas as ações antes dos ataques' : 'Combate encerrado');
     for (const unit of battle.units) {
       const [label, bar, text] = actorLabels[unit.id], values = rules.derived(unit.stats);
@@ -61,6 +83,7 @@
       if (unit.side === 'enemy') {
         $(label).disabled = !active || resolving || unit.hp <= 0 || rules.isProtected(battle, unit);
         $(label).title = rules.isProtected(battle, unit) ? 'Derrote o monstro da frente primeiro' : 'Ataque básico no alvo';
+        $(label).classList.toggle('awaiting-target', Boolean(pendingSkill) && !$(label).disabled);
       }
     }
     const actions = rules.skills(actor || hero);
@@ -68,6 +91,7 @@
       $(id).disabled = !active || resolving || !actor || actor.mana < skill.cost;
       $(id).hidden = !active && !resolving;
       $(id).title = skill.name + ' · ' + skill.damage + ' dano · ' + skill.cost + ' mana';
+      $(id).setAttribute('aria-pressed', String(pendingSkill?.actor === actor?.id && pendingSkill?.action === skill.id));
     }
     $('basic-damage').textContent = actions[0].damage + ' físico';
     $('physical-name').textContent = actions[1].name;
@@ -75,6 +99,9 @@
     $('magic-name').textContent = actions[2].name;
     $('magic-cost').textContent = actions[2].cost + ' mana';
     $('action-owner').textContent = resolving ? 'Aguarde os ataques' : active ? 'Ação de ' + actor.name : 'Fim da batalha';
+    $('target-prompt').hidden = !active || resolving;
+    $('target-prompt-text').textContent = active && !resolving ? pendingSkill ? rules.skills(actor).find(skill => skill.id === pendingSkill.action).name + ' · Clique no inimigo' : actor.quickCast ? 'Disparo rápido ligado' : 'Disparo rápido off · Selecione uma habilidade' : '';
+    $('cancel-target').hidden = !pendingSkill;
     $('skill-description').textContent = active && !resolving ? '1 Básico · 2 Físico · 3 Mágico. Todos os ataques respeitam a linha de frente.' : '';
     $('skill-description').hidden = !active || resolving;
     $('battle-continue').hidden = active || resolving;
@@ -88,7 +115,7 @@
   }
   function animateEvents() { queue.push(...battle.events.splice(0)); startNextAnimation(); }
   function startEncounter() {
-    target = null; marker = null; floats = [];
+    target = null; marker = null; floats = []; pendingSkill = null;
     const enemies = rules.createEnemies();
     visualHp = Object.fromEntries([hero, helper, ...enemies].map(unit => [unit.id, unit.hp]));
     battle = rules.startBattle(hero, enemies, { helper: helperConfig.enabled ? helper : null, formation: helperConfig.formation });
@@ -105,18 +132,33 @@
   function attack(action, targetId) {
     if (!battle || busy()) return;
     const chosenRound = battle.round;
-    if (rules.act(battle, action, targetId)) { if (battle.events.length) executingRound = chosenRound; animateEvents(); }
+    if (rules.act(battle, action, targetId)) { pendingSkill = null; closePanels(); if (battle.events.length) executingRound = chosenRound; animateEvents(); }
   }
-  $('enemy-target').addEventListener('click', () => attack('basic', 'enemy'));
-  $('enemy-back-target').addEventListener('click', () => attack('basic', 'enemy-back'));
-  $('basic-attack').addEventListener('click', () => attack('basic'));
-  $('physical-attack').addEventListener('click', () => attack('physical'));
-  $('skill-attack').addEventListener('click', () => attack('skill'));
+  function chooseSkill(action) {
+    if (!battle || busy() || battle.status !== 'active') return;
+    const actor = rules.currentUnit(battle), skill = rules.skills(actor).find(entry => entry.id === action);
+    if (!skill || actor.mana < skill.cost) return;
+    if (actor.quickCast) { attack(action); return; }
+    pendingSkill = { actor: actor.id, action }; closePanels(); renderBattle();
+  }
+  function chooseTarget(targetId) {
+    if (!battle || busy() || battle.status !== 'active') return;
+    const actor = rules.currentUnit(battle);
+    if (actor.quickCast) attack('basic', targetId);
+    else if (pendingSkill?.actor === actor.id) attack(pendingSkill.action, targetId);
+    else showLog(['Selecione uma habilidade na barra antes de clicar no alvo.']);
+  }
+  $('enemy-target').addEventListener('click', () => chooseTarget('enemy'));
+  $('enemy-back-target').addEventListener('click', () => chooseTarget('enemy-back'));
+  $('basic-attack').addEventListener('click', () => chooseSkill('basic'));
+  $('physical-attack').addEventListener('click', () => chooseSkill('physical'));
+  $('skill-attack').addEventListener('click', () => chooseSkill('skill'));
+  $('cancel-target').addEventListener('click', () => { pendingSkill = null; renderBattle(); });
   $('battle-continue').addEventListener('click', () => {
     if (!battle || busy() || battle.status === 'active') return;
     const defeated = battle.status === 'defeat' || hero.hp <= 0;
     if (defeated) { rules.recover(hero); rules.recover(helper); player = createPlayer(); camera = { ...player }; }
-    battle = null; animation = null; queue = []; floats = [];
+    battle = null; animation = null; queue = []; floats = []; pendingSkill = null;
     encounters.distance = 0; encounters.grace = 3;
     $('game-shell').classList.remove('is-battle');
     for (const id of ['turn-banner', 'combat-labels', 'battle-actions']) $(id).hidden = true;
@@ -133,7 +175,7 @@
   }
   $('rest').addEventListener('click', rest);
   function closePanels() {
-    for (const [panel, toggle] of [['attributes-panel', 'attributes-toggle'], ['helper-panel', 'helper-toggle']]) { $(panel).hidden = true; $(toggle).setAttribute('aria-expanded', 'false'); }
+    for (const [panel, toggle] of [['attributes-panel', 'attributes-toggle'], ['helper-panel', 'helper-toggle'], ['skills-panel', 'skills-toggle']]) { $(panel).hidden = true; $(toggle).setAttribute('aria-expanded', 'false'); }
   }
   function togglePanel(panel, toggle, close) {
     const open = $(panel).hidden; closePanels();
@@ -144,6 +186,18 @@
   $('attributes-close').addEventListener('click', () => { closePanels(); $('attributes-toggle').focus(); });
   $('helper-toggle').addEventListener('click', () => togglePanel('helper-panel', 'helper-toggle', 'helper-close'));
   $('helper-close').addEventListener('click', () => { closePanels(); $('helper-toggle').focus(); });
+  $('skills-toggle').addEventListener('click', () => { togglePanel('skills-panel', 'skills-toggle', 'skills-close'); renderSkillsPanel(); });
+  $('skills-close').addEventListener('click', () => { closePanels(); $('skills-toggle').focus(); });
+  for (const unit of [hero, helper]) $('skills-' + unit.id).addEventListener('click', () => { skillsOwner = unit; renderSkillsPanel(); });
+  $('quick-cast').addEventListener('change', () => {
+    if (busy()) { renderSkillsPanel(); return; }
+    skillsOwner.quickCast = $('quick-cast').checked; pendingSkill = null;
+    if (battle) renderBattle(); else renderSkillsPanel();
+  });
+  for (const id of ['basic', 'physical', 'skill']) {
+    $('book-' + id + '-upgrade').addEventListener('click', () => { if (!battle && rules.upgradeSkill(skillsOwner, id)) resources(); });
+    $('book-' + id + '-gem').addEventListener('change', () => { if (!battle) rules.setGem(skillsOwner, id, $('book-' + id + '-gem').value); resources(); });
+  }
   $('helper-enabled').addEventListener('change', () => { if (!battle) { helperConfig.enabled = $('helper-enabled').checked; resources(); } });
   for (const formation of ['front', 'back']) $('helper-' + formation).addEventListener('click', () => { if (!battle) { helperConfig.formation = formation; resources(); } });
   const descriptions = [
@@ -348,7 +402,11 @@
   window.addEventListener('keydown', event => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key.toLowerCase();
-    if (battle) { const action = { '1': 'basic', '2': 'physical', '3': 'skill' }[key]; if (action) { event.preventDefault(); attack(action); } return; }
+    if (battle) {
+      if (key === 'escape') { pendingSkill = null; closePanels(); renderBattle(); return; }
+      const action = { '1': 'basic', '2': 'physical', '3': 'skill' }[key];
+      if (action) { event.preventDefault(); chooseSkill(action); } return;
+    }
     if (key === 'r') { event.preventDefault(); rest(); }
     if (key === 'escape') { target = null; marker = null; closePanels(); }
   });

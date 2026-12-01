@@ -4,13 +4,36 @@
   const ZONES = [{ x: 3, y: 3, width: 6, height: 6 }, { x: 15, y: 4, width: 6, height: 6 }, { x: 7, y: 17, width: 10, height: 5 }];
   const ENCOUNTER_CHANCE = .22, SKILL_COST = 10;
   const STAT_KEYS = ['agility', 'strength', 'vitality', 'intelligence', 'wisdom'];
+  const MAX_SKILL_LEVEL = 10;
+  const GEMS = {
+    none: { name: 'Sem gema', damage: 1, cost: 1 },
+    ruby: { name: 'Rubi · +20% dano', damage: 1.2, cost: 1 },
+    sapphire: { name: 'Safira · −25% mana', damage: 1, cost: .75 },
+    emerald: { name: 'Esmeralda · +10% dano, −10% mana', damage: 1.1, cost: .9 }
+  };
+  function skillBook(unit) {
+    if (!unit.skillbook) unit.skillbook = Object.fromEntries(['basic', 'physical', 'skill'].map(id => [id, { level: 1, gem: 'none' }]));
+    return unit.skillbook;
+  }
+  function upgradeSkill(unit, id) {
+    const entry = skillBook(unit)[id];
+    if (!entry || entry.level >= MAX_SKILL_LEVEL) return false;
+    entry.level++; return true;
+  }
+  function setGem(unit, id, gem) {
+    const entry = skillBook(unit)[id];
+    if (!entry || !Object.hasOwn(GEMS, gem)) return false;
+    entry.gem = gem; return true;
+  }
   function derived(stats) { return { speed: stats.agility, physical: stats.strength * 3, maxHp: stats.vitality * 10, magic: stats.intelligence * 3, maxMana: stats.wisdom * 10 }; }
   function createHero() {
-    return { id: 'hero', name: 'Aventureiro', stats: { agility: 6, strength: 5, vitality: 12, intelligence: 8, wisdom: 6 }, hp: 120, mana: 60 };
+    const unit = { id: 'hero', name: 'Aventureiro', stats: { agility: 6, strength: 5, vitality: 12, intelligence: 8, wisdom: 6 }, hp: 120, mana: 60, quickCast: true };
+    skillBook(unit); return unit;
   }
   function createHelper(hero = createHero()) {
     const stats = { ...hero.stats }, values = derived(stats);
-    return { id: 'helper', name: 'Ajudante', stats, hp: values.maxHp, mana: values.maxMana };
+    const unit = { id: 'helper', name: 'Ajudante', stats, hp: values.maxHp, mana: values.maxMana, quickCast: true };
+    skillBook(unit); return unit;
   }
   function createGoblin(random = Math.random) {
     return { id: 'enemy', name: 'Goblin guarda', stats: { agility: 4 + Math.floor(random() * 5), strength: 4, vitality: 6, intelligence: 0, wisdom: 0 }, hp: 60, mana: 0 };
@@ -31,11 +54,17 @@
     return true;
   }
   function skills(unit) {
-    return [
+    const base = [
       { id: 'basic', name: 'Ataque básico', cost: 0, damage: derived(unit.stats).physical, magic: false },
       { id: 'physical', name: unit.id === 'helper' ? 'Golpe guardião' : 'Golpe poderoso', cost: 8, damage: Math.ceil(derived(unit.stats).physical * 1.6), magic: false },
       { id: 'skill', name: unit.id === 'helper' ? 'Pulso arcano' : 'Faísca arcana', cost: unit.id === 'helper' ? 12 : 10, damage: Math.ceil(derived(unit.stats).magic * (unit.id === 'helper' ? 1.25 : 1)), magic: true }
     ];
+    const book = unit.side === 'enemy' || unit.id.startsWith('enemy') ? null : skillBook(unit);
+    return base.map(skill => {
+      const entry = book?.[skill.id] || { level: 1, gem: 'none' }, gem = GEMS[entry.gem];
+      return { ...skill, baseDamage: skill.damage, baseCost: skill.cost, level: entry.level, gem: entry.gem,
+        damage: Math.ceil(skill.damage * (1 + .15 * (entry.level - 1)) * gem.damage), cost: Math.ceil(skill.cost * gem.cost) };
+    });
   }
   function dangerous(x, y) { return ZONES.some(z => x >= z.x && x < z.x + z.width && y >= z.y && y < z.y + z.height); }
   function encounterTracker() { return { distance: 0, grace: 0 }; }
@@ -110,7 +139,7 @@
     return true;
   }
   function recover(unit) { const values = derived(unit.stats); unit.hp = values.maxHp; unit.mana = values.maxMana; }
-  const api = { ZONES, ENCOUNTER_CHANCE, SKILL_COST, STAT_KEYS, derived, createHero, createHelper, createGoblin, createEnemies, changeStat, skills, dangerous, encounterTracker, checkEncounter, startBattle, currentUnit, isProtected, legalTargets, act, recover };
+  const api = { ZONES, ENCOUNTER_CHANCE, SKILL_COST, STAT_KEYS, MAX_SKILL_LEVEL, GEMS, skillBook, upgradeSkill, setGem, derived, createHero, createHelper, createGoblin, createEnemies, changeStat, skills, dangerous, encounterTracker, checkEncounter, startBattle, currentUnit, isProtected, legalTargets, act, recover };
   root.IsoCombat = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

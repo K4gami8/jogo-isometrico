@@ -36,6 +36,16 @@ A derrota ocorre quando todos os aliados caem. Se o personagem cair e o ajudante
 
 ## Escolher antes de atacar
 
+### Aba Habilidades
+
+Abra **Habilidades** no menu inferior direito e selecione **Aventureiro** ou **Ajudante**. Cada um tem níveis, gemas e modo de disparo independentes. Neste protótipo, subir de nível é gratuito: as três ações começam no nível 1 e chegam ao 10; cada nível extra acrescenta 15% do dano base. O custo de mana não aumenta com o nível. As melhorias acompanham alterações posteriores nos atributos.
+
+Cada ação tem um espaço de gema. O menu permite equipar, substituir ou remover sem acumular bônus: **Rubi** dá +20% de dano; **Safira** reduz o custo de mana em 25%; **Esmeralda** dá +10% de dano e reduz mana em 10%. Dano e custo são arredondados para cima. Mana zero permanece zero. Níveis e gemas só mudam fora de combate; o modo de disparo pode mudar durante a fase de escolha.
+
+**Disparo rápido ligado** mantém o comportamento atual: selecionar uma ação já a prepara contra o primeiro alvo permitido. **Desligado** exige selecionar uma habilidade na barra e clicar no inimigo; até o clique, não há confirmação nem gasto de mana. Escolher outra habilidade troca a seleção; Esc ou × cancela. A seleção é limpa ao passar para o outro aliado. Alvos protegidos continuam bloqueados nos dois modos. Mesmo com disparo rápido, os ataques da rodada só começam depois das escolhas dos aliados.
+
+Configurações e melhorias são temporárias e reiniciam ao recarregar a página.
+
 Nenhum inimigo ataca ao entrar na arena. Primeiro escolha a ação do personagem e depois a do ajudante, se estiver presente e vivo. Só após todas as escolhas a rodada inteira é executada em ordem decrescente de Agilidade. Empates favorecem os aliados; entre aliados empatados, o personagem age antes.
 
 Um ator que cair antes da própria ação não ataca nem gasta mana. Se o alvo planejado já tiver caído, a ação busca o próximo alvo permitido pela formação. A vitória interrompe as ações restantes.

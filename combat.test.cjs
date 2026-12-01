@@ -113,4 +113,30 @@ test('trajeto de ataque chega ao contato no impacto e retorna à origem', () => 
   const impact=M.attackPosition(from,to,.53);
   assert.ok(Math.abs(Math.hypot(impact.x-to.x,impact.y-to.y)-28)<1e-8);
 });
+test('nível aumenta dano em 15% da base por nível e respeita limite 10', () => {
+  const hero=C.createHero();
+  assert.equal(C.upgradeSkill(hero,'physical'),true);
+  assert.equal(C.skills(hero)[1].level,2);assert.equal(C.skills(hero)[1].damage,28);
+  assert.equal(C.skills(hero)[1].cost,8);
+  for(let i=0;i<20;i++)C.upgradeSkill(hero,'physical');
+  assert.equal(C.skills(hero)[1].level,10);assert.equal(C.upgradeSkill(hero,'physical'),false);
+  assert.equal(C.upgradeSkill(hero,'invalid'),false);
+});
+test('gemas alteram dano e mana, substituição e remoção não acumulam bônus', () => {
+  const hero=C.createHero();
+  C.setGem(hero,'physical','ruby');assert.equal(C.skills(hero)[1].damage,29);
+  C.setGem(hero,'physical','sapphire');assert.equal(C.skills(hero)[1].damage,24);assert.equal(C.skills(hero)[1].cost,6);
+  C.setGem(hero,'skill','emerald');assert.equal(C.skills(hero)[2].damage,27);assert.equal(C.skills(hero)[2].cost,9);
+  C.setGem(hero,'physical','none');assert.equal(C.skills(hero)[1].cost,8);
+  assert.equal(C.setGem(hero,'physical','invalid'),false);
+  C.setGem(hero,'basic','sapphire');assert.equal(C.skills(hero)[0].cost,0);
+});
+test('níveis e gemas são independentes entre personagens e usados na rodada real', () => {
+  const {hero,helper,battle,enemies}=party();
+  C.upgradeSkill(hero,'physical');C.setGem(hero,'physical','ruby');
+  assert.equal(C.skills(helper)[1].level,1);assert.equal(C.skills(helper)[1].gem,'none');
+  const expected=C.skills(hero)[1].damage;
+  C.act(battle,'physical');C.act(battle,'basic');
+  assert.equal(battle.events[0].damage,expected);assert.equal(enemies[0].hp,60-expected-15);
+});
 
