@@ -35,4 +35,5 @@
 @media(max-width:600px){.mc-client #inventory-panel.skin-bag{left:auto;right:max(4px,calc((100vw - 319px)/2));bottom:100px}.mc-client #attributes-panel.skin-character{left:auto;right:max(2px,calc((100vw - 338px)/2));bottom:100px}.mc-client .bottom-menu button{min-width:0}.mc-client .bottom-menu button>span.mc-menu-image{transform:scale(.85);margin-left:auto;margin-right:auto;width:42px}}
 @media(max-height:680px){.mc-client #inventory-panel.skin-bag{bottom:85px;transform:scale(.84);transform-origin:bottom right}.mc-client #attributes-panel.skin-character{bottom:85px;transform:scale(.9);transform-origin:bottom right}}
 .mc-client .bottom-menu button>span.mc-menu-image{height:34px}
+.skin-slot{touch-action:none;user-select:none}.bag-drag-ghost{position:fixed!important;width:40px;height:40px;z-index:99999;pointer-events:none!important;opacity:.85;box-shadow:0 4px 10px #001c22}
 
