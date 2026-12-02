@@ -39,7 +39,7 @@
   const lock=button('Bloquear mochila','bag-tool tool-lock',()=>{if(api.canEdit()){bag.toggleLock();api.commitInventory();render();}});
   const wallet=el('div','skin-wallet');panel.append(settingsToggle,settings,tabs,grid,details,use,organize,trash,lock,wallet,notice,confirm);
   function render(){
-    tabButtons.forEach((b,i)=>{const page=bag.pages[i];b.setAttribute('aria-selected',String(i===tab));b.textContent=page.name===String(i+1)?page.name:(i+1)+' · '+page.name;b.title='Página '+(i+1)+' · '+page.name;b.style.setProperty('--page-color',page.color);});
+    tabButtons.forEach((b,i)=>{const page=bag.pages[i];b.setAttribute('aria-selected',String(i===tab));b.textContent=page.name===String(i+1)?page.name:(i+1)+' · '+page.name;b.title='Página '+(i+1)+' · '+page.name;b.style.setProperty('--page-color',page.color);const rgb=[1,3,5].map(n=>parseInt(page.color.slice(n,n+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);const luminance=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;b.style.setProperty('--page-ink',luminance>.179?'#101810':'#ffffff');});
     settingsSave.disabled=bag.locked||!api.canEdit();
     for(const editor of pageEditors){editor.name.disabled=settingsSave.disabled;editor.color.disabled=settingsSave.disabled;}
     for(let i=0;i<slots.length;i++){
