@@ -277,3 +277,19 @@
 
 .mc-client #attributes-panel .skin-character-stats{grid-template-rows:none;grid-auto-rows:31px;}
 .subattribute-category dt{white-space:nowrap;}
+
+/* Starter equipment draft atlas, pending art approval. */
+.bag-item[class*="item-starter_"],.equipped-item{position:absolute!important;left:50%!important;top:50%!important;width:40px!important;height:40px!important;transform:translate(-50%,-50%)!important;background-image:url('assets/ui/author/starter-equipment-draft.png')!important;background-size:300% 200%!important;background-repeat:no-repeat!important;}
+.bag-item.item-starter_helmet{background-position:0 0!important;}.bag-item.item-starter_chest{background-position:50% 0!important;}.bag-item.item-starter_belt{background-position:100% 0!important;}.bag-item.item-starter_pants{background-position:0 100%!important;}.bag-item.item-starter_boots{background-position:50% 100%!important;}.bag-item.item-starter_sword{background-position:100% 100%!important;}
+.equipment-slot.is-equipped svg{visibility:hidden;}.equipment-slot.is-equipped .equipment-name{background:#061d19b8;}.equipment-slot.is-equipped{border-color:#c5ab6b!important;}
+.bag-item[class*="item-starter_"]::after{display:none;}
+
+/* Occupied equipment cells show only the item; empty cells keep their labels. */
+.mc-client #attributes-panel .equipment-slot.is-equipped svg,.mc-client #attributes-panel .equipment-slot.is-equipped .equipment-name{display:none!important;}
+.bag-item.item-starter_necklace,.bag-item.item-starter_shoulder,.bag-item.item-starter_bangle,.bag-item.item-starter_bracelet,.bag-item.item-starter_wing,.bag-item.item-starter_gathering{background-image:url('assets/ui/author/starter-equipment-extra-draft.png')!important;}
+.bag-item.item-starter_necklace{background-position:0 0!important;}.bag-item.item-starter_shoulder{background-position:50% 0!important;}.bag-item.item-starter_bangle{background-position:100% 0!important;}.bag-item.item-starter_bracelet{background-position:0 100%!important;}.bag-item.item-starter_wing{background-position:50% 100%!important;}.bag-item.item-starter_gathering{background-position:100% 100%!important;}
+
+/* Matching ring and red/blue potions; original item behavior is preserved. */
+.mc-client .bag-item.item-health,.mc-client .bag-item.item-mana,.bag-drag-ghost .bag-item.item-health,.bag-drag-ghost .bag-item.item-mana,.bag-item.item-starter_ring{position:absolute!important;left:50%!important;top:50%!important;width:40px!important;height:40px!important;transform:translate(-50%,-50%)!important;background-image:url('assets/ui/author/ring-potions-draft.png')!important;background-size:300% 100%!important;background-repeat:no-repeat!important;}
+.bag-item.item-starter_ring{background-position:0 0!important;}.mc-client .bag-item.item-health,.bag-drag-ghost .bag-item.item-health{background-position:50% 0!important;}.mc-client .bag-item.item-mana,.bag-drag-ghost .bag-item.item-mana{background-position:100% 0!important;}
+.bag-item.item-health::after,.bag-item.item-mana::after{display:none;}

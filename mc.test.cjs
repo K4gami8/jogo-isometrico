@@ -97,3 +97,8 @@ test('duplicate socket rejection keeps the bag and skill unchanged, while differ
  assert.equal(a.api.socketGem('physical',0,'ruby','hero'),true);const before=JSON.stringify(a.api.bag.snapshot());assert.equal(a.api.socketGem('physical',1,'ruby','hero'),false);assert.equal(JSON.stringify(a.api.bag.snapshot()),before);assert.equal(owner.skillbook.physical.gem2,'none');
  assert.equal(a.api.socketGem('physical',1,'sapphire','hero'),true);assert.equal(rules.skills(owner)[1].damage,36);assert.equal(rules.skills(owner)[1].splash,true);
 });
+
+test('walking keeps both windows open and equipment survives reload without affecting stats',()=>{
+ const a=boot(),$=a.$;a.tick();$('attributes-toggle').events.click();$('inventory-toggle').events.click();$('game').events.pointerdown({button:0,clientX:650,clientY:450});a.tick(60);assert.equal($('attributes-panel').hidden,false);assert.equal($('inventory-panel').hidden,false);
+ a.api.bag.grantStarter();const item=a.api.bag.items.find(i=>i.type==='starter_sword'),before=JSON.stringify(a.api.hero.stats);assert.equal(a.api.equipInventoryItem(item.id,'Arma 1'),true);assert.equal(a.saved().inventory.equipped['Arma 1'],'starter_sword');assert.equal(JSON.stringify(a.api.hero.stats),before);assert.equal(a.api.unequipItem('Arma 1'),true);assert.equal(a.api.bag.count('starter_sword'),1);
+});

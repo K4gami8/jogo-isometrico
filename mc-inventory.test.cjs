@@ -37,3 +37,25 @@ test('gem exchanges consume items, return old gems, persist and roll back when s
  const restored=create(bag.snapshot(),3);assert.equal(restored.count('ruby'),2);restored.toggleLock();assert.equal(restored.exchangeGem('ruby','none'),false);
  const items=Array.from({length:210},(_,i)=>({id:'full-'+i,type:'mana',tab:Math.floor(i/42),slot:i%42,qty:999}));const full=create({version:2,items},0);assert.equal(full.exchangeGem('none','ruby'),false);assert.equal(full.items.length,210);
 });
+
+test('starter grant happens once and every piece equips only in its matching slot and persists',()=>{
+ const bag=create(null,3);assert.equal(bag.grantStarter(),true);const before=JSON.stringify(bag.snapshot());assert.equal(bag.grantStarter(),false);assert.equal(JSON.stringify(bag.snapshot()),before);
+ for(const item of [...bag.items].filter(i=>i.type.startsWith('starter_'))){const slot=require('./mc-inventory.js').ITEMS[item.type].equipmentSlot;assert.equal(bag.equip(item.id,'Anel'),false);assert.equal(bag.equip(item.id,slot),true);assert.equal(bag.equipped[slot],item.type);assert.equal(bag.count(item.type),0);}
+ const restored=create(bag.snapshot(),3);assert.equal(Object.keys(restored.equipped).length,6);assert.equal(restored.grantStarter(),false);for(const slot of Object.keys(restored.equipped))assert.equal(restored.unequip(slot),true);assert.equal(restored.items.filter(i=>i.type.startsWith('starter_')).length,6);
+});
+test('equipment locks, swapping and a full bag never destroy or duplicate pieces',()=>{
+ const bag=create(null,3);bag.grantStarter();const helmet=bag.items.find(i=>i.type==='starter_helmet');bag.toggleLock();assert.equal(bag.equip(helmet.id),false);bag.toggleLock();assert.equal(bag.equip(helmet.id),true);bag.add('starter_helmet');const next=bag.items.find(i=>i.type==='starter_helmet');assert.equal(bag.equip(next.id),true);assert.equal(bag.count('starter_helmet'),1);bag.toggleLock();assert.equal(bag.unequip('Capacete'),false);bag.toggleLock();
+ assert.equal(bag.unequip('Capacete',0,0),false);assert.equal(bag.unequip('Capacete',3,41),true);assert.equal(bag.items.find(i=>i.tab===3&&i.slot===41).type,'starter_helmet');
+ const items=Array.from({length:210},(_,i)=>({id:'full-'+i,type:'mana',tab:Math.floor(i/42),slot:i%42,qty:999}));items[0].type='starter_chest';const full=create({version:2,items,equipped:{Peitoral:'starter_chest'}},0),before=JSON.stringify(full.snapshot());assert.equal(full.unequip('Peitoral'),false);assert.equal(full.equip('full-0'),true);assert.equal(JSON.stringify(full.snapshot()),before);assert.equal(full.grantStarter(),false);assert.equal(JSON.stringify(full.snapshot()),before);
+});
+
+test('additional starter pieces migrate once, match their own slots and return without loss',()=>{
+ const old=create(null,3);old.grantStarter();const bag=create(old.snapshot(),3);assert.equal(bag.grantExtra(),true);assert.equal(bag.grantExtra(),false);
+ const extra=require('./mc-inventory.js').EXTRA;assert.equal(extra.length,6);
+ for(const[type,,slot]of extra){const item=bag.items.find(i=>i.type===type);assert.ok(item);assert.equal(bag.equip(item.id,'Capacete'),false);assert.equal(bag.equip(item.id,slot),true);assert.equal(bag.equipped[slot],type);}
+ const restored=create(bag.snapshot(),3);assert.equal(restored.grantExtra(),false);for(const[type,,slot]of extra){assert.equal(restored.equipped[slot],type);assert.equal(restored.unequip(slot),true);assert.equal(restored.count(type),1);}
+});
+
+test('the missing starter ring is granted once to existing saves and equips only as a ring',()=>{
+ const old=create(null,3);old.grantStarter();old.grantExtra();const bag=create(old.snapshot(),3);assert.equal(bag.grantRing(),true);assert.equal(bag.grantRing(),false);const ring=bag.items.find(i=>i.type==='starter_ring');assert.equal(bag.equip(ring.id,'Ombreira'),false);assert.equal(bag.equip(ring.id,'Anel'),true);const saved=create(bag.snapshot(),3);assert.equal(saved.grantRing(),false);assert.equal(saved.equipped.Anel,'starter_ring');assert.equal(saved.unequip('Anel'),true);assert.equal(saved.count('starter_ring'),1);
+});

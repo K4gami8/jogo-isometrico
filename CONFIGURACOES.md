@@ -43,3 +43,18 @@ A formação mantém cinco posições por fila, agora em duas diagonais isométr
 
 ### Revisão 8.8.0
 Inimigos recebem contorno ao passar o mouse, formação com mais espaço e aliados próximos. Fugir durante a escolha encerra a luta sem recompensas; fica bloqueado durante os ataques. Cada habilidade aceita duas gemas diferentes, combinando dano, área e repetição. Personagem usa uma grade de equipamentos com silhuetas e atributos ao lado dos valores derivados.
+
+### Prévia 8.9.0 — arte aguardando aprovação
+Conjunto inicial de seis peças sem bônus: capacete, peitoral, cinto, calças, botas e espada. Recebido uma única vez quando há espaço na mochila. Duplo clique ou botão Equipar faz equipamento rápido. Arraste ao slot correspondente; clique no equipado ou arraste a um espaço vazio para devolver à mochila. Cadeado e combate bloqueiam trocas. As abas permanecem abertas durante caminhadas. A versão está somente local até aprovação da arte pelo usuário.
+
+
+### Prévia 8.9.1 — complementos aguardando aprovação
+Colar, ombreira, bracelete, pulseira, asa e luva de coleta foram criados usando os ícones correspondentes do mc-main como referência. Mantêm os mesmos controles e salvamento dos demais equipamentos. Nos slots ocupados, nome e silhueta ficam ocultos; voltam ao desequipar. As artes continuam somente locais até aprovação.
+
+
+### Prévia 8.9.2 — anel e poções
+As artes dos dois conjuntos anteriores foram aprovadas pelo usuário. Anel e ombreira trocaram de posição na grade, preservando os itens e slots lógicos. O anel inicial é recebido uma única vez. Novo atlas com anel, poção de vida e poção de mana aguarda aprovação; os efeitos das poções continuam os mesmos.
+
+
+### Publicação 8.9.2 aprovada
+Todas as artes dos equipamentos e das duas poções foram aprovadas pelo usuário para publicação. Controles: arraste para o slot correspondente, duplo clique ou botão Equipar para equipamento rápido; clique no item equipado ou arraste a um espaço vazio da mochila para retirar. Nenhum bônus de atributo foi atribuído às peças de teste.

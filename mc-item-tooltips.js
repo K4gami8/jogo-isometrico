@@ -9,5 +9,5 @@
  document.addEventListener('pointerout',e=>{if(source&&source.contains(e.target)&&!source.contains(e.relatedTarget))hide();});
  document.addEventListener('focusin',e=>{const target=e.target.closest?.('[data-item-type]');if(target){const r=target.getBoundingClientRect();show(target,r.right,r.top);}else hide();});
  document.addEventListener('focusout',hide);document.addEventListener('pointerdown',hide,true);document.addEventListener('visibilitychange',hide);
- new MutationObserver(()=>{if(source&&!source.getClientRects().length)hide();}).observe(document.getElementById('game-shell'),{attributes:true,subtree:true,attributeFilter:['hidden']});
+ new MutationObserver(()=>{if(source&&(!source.getClientRects().length||!source.dataset.itemType))hide();}).observe(document.getElementById('game-shell'),{attributes:true,subtree:true,attributeFilter:['hidden','data-item-type']});
 })();

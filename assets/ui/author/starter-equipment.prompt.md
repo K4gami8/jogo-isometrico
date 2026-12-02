@@ -1,0 +1,11 @@
+# Conjunto inicial — arte aprovada
+
+Gerado com a ferramenta integrada de imagens. Atlas PNG transparente com seis células, em três colunas e duas linhas: capacete, peitoral, cinto, calças, botas e espada. Arte aprovada pelo usuário para publicação.
+
+## Prompt inicial
+
+Use case: stylized-concept. Asset type: ONE coherent inventory sprite atlas for a starter equipment set for a colorful isometric fantasy browser RPG. Create a transparent PNG sheet in an exact 3-column by 2-row grid of equal square cells, no gutters and NO visible grid, no frame, no text, no numbers, no background. Exactly six isolated hand-painted item icons, one centered per cell, each occupying 78% of its cell with clear silhouette. Reading order: top left simple beginner brown leather helmet with small bronze brow guard; top middle brown leather chest armor with muted teal cloth underlayer and bronze buckles; top right brown leather belt with one bronze square buckle; bottom left beginner brown cloth trousers with reinforced leather knee patches; bottom middle a pair of brown leather boots with bronze clasps; bottom right a short plain iron sword with simple bronze guard and wrapped brown grip, diagonally oriented. All six pieces visually form the same inexpensive adventurer starter set, not legendary gear. Polished medium-detail painterly 2D RPG inventory art, strong readable shapes at 48x48 pixels, appealing beveled material shading and restrained highlights. No particles, glow, magical auras, excessive filigree or ornamental backgrounds. Transparent alpha everywhere outside the items. This single sheet is an approval draft, coherent proportions and matched lighting.
+
+## Refinamento de transparência
+
+Remove ONLY the brown/black gradient background and all ambient glow from this six-item sprite atlas. Output actual transparent alpha, not a simulated transparent background or checkerboard painted into the file. Keep exactly the same six items, their shapes, painted shading, positions, dimensions and 3-column by 2-row equal-cell layout. Preserve leather, bronze and teal details of the equipment. Clear transparent pixels outside every object, including between the two boots, around the sword, in the openings of the helmet and belt. No shadows or haze outside objects. This is a game inventory sprite atlas, not a presentation poster. No text, frame or grid.

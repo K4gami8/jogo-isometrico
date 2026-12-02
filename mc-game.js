@@ -529,7 +529,6 @@
   canvas.addEventListener('pointerleave',()=>hoveredEnemy=null);
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || battle) return;
-    closePanels();
     canvas.focus();
     const bounds = canvas.getBoundingClientRect();
     const point=world.unproject({x:event.clientX-bounds.left,y:event.clientY-bounds.top},camera,width,height);
@@ -556,7 +555,7 @@
   function openGuide(){openPanel('guide-dialog');$('guide-text').textContent='Bem-vindo! Posso ajudar você a testar a exploração e o combate nos arredores.';$('quest-action').textContent=session.state.quest==='ready'?'Receber recompensa':session.state.quest==='available'?'Aceitar missão':'Ver missão';}
   function interactWith(actor){
     if(battle)return;
-    closePanels();world.stop();target=null;marker=null;pendingInteraction=null;
+    world.stop();target=null;marker=null;pendingInteraction=null;
     if(Math.hypot(player.x-actor.x,player.y-actor.y)<75){if(actor.id==='guide')openGuide();else if(actor.id==='portal')travelToNextMap();else startEncounter();return;}
     const next=world.destination(player,actor);
     if(!next){showLog(['Não há caminho livre até '+actor.name+'. Aproxime-se pelo caminho.']);return;}
@@ -590,8 +589,10 @@
   globalThis.MCClient={hero,helper,bag,progress:session.state,canEdit:()=>!battle,refresh:resources,getSkillsOwner:()=>skillsOwner,
     socketGem(id,slot,gem,ownerId){if(battle||!bag||![0,1].includes(slot)||!rules.GEMS[gem])return false;const owner=ownerId==='hero'?hero:ownerId==='helper'?helper:skillsOwner;const entry=rules.skillBook(owner)[id];if(!entry||(gem!=='none'&&entry[slot===0?'gem2':'gem']===gem))return false;const old=entry[slot===0?'gem':'gem2']||'none';if(!bag.exchangeGem(gem,old))return false;rules.setGem(owner,id,gem,slot);resources();return true;},
     applyConfig(patch){if(battle||!globalThis.MCServerConfig)return false;const before=[rules.derived(hero.stats),rules.derived(helper.stats)];const persisted=globalThis.MCServerConfig.update(patch);[hero,helper].forEach((u,i)=>{const v=rules.derived(u.stats);u.hp=Math.max(u.hp>0?1:0,Math.min(v.maxHp,u.hp+v.maxHp-before[i].maxHp));u.mana=Math.max(0,Math.min(v.maxMana,u.mana+v.maxMana-before[i].maxMana));});resources();return persisted;},
+    equipInventoryItem(id,slot){if(battle||!bag?.equip(id,slot))return false;resources();return true;},
+    unequipItem(slot,tab,index){if(battle||!bag?.unequip(slot,tab,index))return false;resources();return true;},
     commitInventory(){if(battle||!bag)return;session.state.potions=bag.count('health');resources();},
-    useInventoryItem(id){if(battle||!bag||bag.locked)return;const item=bag.items.find(i=>i.id===id);if(item?.type==='health'){showLog([session.potion()]);resources();}}
+    useInventoryItem(id){if(battle||!bag||bag.locked)return;const item=bag.items.find(i=>i.id===id);if(MCInventory.ITEMS[item?.type]?.equipmentSlot){return globalThis.MCClient.equipInventoryItem(id);}if(item?.type==='health'){showLog([session.potion()]);resources();}}
   };
   for(const id of ['hero','helper'])$(id+'-visual').value=characterVisuals[id];
   $('helper-enabled').checked=helperConfig.enabled;
