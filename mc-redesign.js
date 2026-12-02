@@ -25,14 +25,6 @@
   character.replaceChildren(header,body,preserved);
   const labels=['Capacete','Peitoral','Cinto','Calças','Acessório','Colar','Ombreira','Anel','Calçado','Ferramenta'];
   [...gear.children].forEach((b,i)=>{b.textContent=labels[i];b.style.left='';b.style.top='';});
-  let drag=null,moved=false;
-  function clampWindow(left,top){const r=character.getBoundingClientRect();return{left:Math.max(8,Math.min(innerWidth-r.width-8,left)),top:Math.max(8,Math.min(Math.max(8,innerHeight-r.height-90),top))};}
-  function position(left,top){const p=clampWindow(left,top);character.style.left=p.left+'px';character.style.top=p.top+'px';character.style.right='auto';character.style.bottom='auto';}
-  header.addEventListener('pointerdown',e=>{if(e.button!==0||e.target.closest('button'))return;const r=character.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,left:r.left,top:r.top};header.setPointerCapture(e.pointerId);e.preventDefault();});
-  header.addEventListener('pointermove',e=>{if(!drag)return;moved=true;position(drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y);});
-  header.addEventListener('pointerup',()=>{drag=null;});header.addEventListener('pointercancel',()=>{drag=null;});
-  window.addEventListener('resize',()=>{if(moved&&!character.hidden){const r=character.getBoundingClientRect();position(r.left,r.top);}});
-  new MutationObserver(()=>{if(!character.hidden&&moved){const r=character.getBoundingClientRect();position(r.left,r.top);}}).observe(character,{attributes:true,attributeFilter:['hidden']});
   const heroPortrait=document.querySelector('.hero-hud .portrait');heroPortrait.replaceChildren();heroPortrait.classList.add('redesign-portrait');
   function portraitCanvas(parent,label){const c=node('canvas','hud-portrait-canvas');c.width=80;c.height=80;c.setAttribute('aria-label',label);parent.append(c);return c;}
   const heroCanvas=portraitCanvas(heroPortrait,'Retrato do Aventureiro'),helperHud=$('helper-hud'),helperPortrait=node('div','redesign-portrait helper-portrait'),helperCanvas=portraitCanvas(helperPortrait,'Retrato do ajudante');helperHud.prepend(helperPortrait);
@@ -46,8 +38,7 @@
   setInterval(drawHUD,250);drawHUD();
   const bagPanel=$('inventory-panel');bagPanel.classList.add('gold-bag');
   const searchRow=node('div','bag-search-row'),search=node('input',''),counter=node('span','');search.type='search';search.placeholder='Buscar item';search.setAttribute('aria-label','Buscar item na mochila');searchRow.append(search,counter);bagPanel.append(searchRow);
-  function searchBag(){const text=search.value.trim().toLocaleLowerCase('pt-BR');for(const slot of bagPanel.querySelectorAll('.skin-slot:not(.bag-drag-ghost)'))slot.classList.toggle('search-dim',Boolean(text)&&!slot.title.toLocaleLowerCase('pt-BR').includes(text));counter.textContent='Slots '+api.bag.items.length+'/180';}
+  function searchBag(){const text=search.value.trim().toLocaleLowerCase('pt-BR');for(const slot of bagPanel.querySelectorAll('.skin-slot:not(.bag-drag-ghost)'))slot.classList.toggle('search-dim',Boolean(text)&&!slot.title.toLocaleLowerCase('pt-BR').includes(text));counter.textContent='Slots '+api.bag.items.length+'/210';}
   search.addEventListener('input',searchBag);new MutationObserver(searchBag).observe(bagPanel.querySelector('.skin-bag-grid'),{childList:true,subtree:true});searchBag();
   const tools=[['.tool-use','Usar'],['.tool-organize','Organizar'],['.tool-trash','Descartar'],['.tool-lock','Cadeado']];for(const[selector,text]of tools)bagPanel.querySelector(selector).textContent=text;
 })();
-

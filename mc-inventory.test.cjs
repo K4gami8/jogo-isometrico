@@ -21,4 +21,14 @@ test('quest/shop potion counts update existing moved stack rather than resetting
  const bag=create(null,3);bag.move('health',2,7);bag.syncHealth(5);assert.equal(bag.count('health'),5);assert.equal(bag.items.find(i=>i.type==='health').slot,7);
  bag.syncHealth(0);assert.equal(bag.count('health'),0);bag.syncHealth(2);assert.equal(bag.count('health'),2);
 });
-
+test('five customizable pages accept the new last slot and persist metadata',()=>{
+ const bag=create(null,3);assert.equal(bag.pages.length,5);assert.equal(bag.move('health',4,41),true);assert.equal(bag.move('health',4,42),false);
+ assert.equal(bag.customizeTab(4,'Poções','#aa5533'),true);const restored=create(bag.snapshot(),3);
+ assert.deepEqual(restored.pages[4],{name:'Poções',color:'#aa5533'});assert.equal(restored.items.find(i=>i.id==='health').slot,41);
+ assert.equal(bag.customizeTab(0,'bad','url(test)'),false);bag.toggleLock();assert.equal(bag.customizeTab(0,'locked','#ffffff'),false);
+});
+test('all 180 legacy stacks migrate from six pages into five without loss or collision',()=>{
+ const items=Array.from({length:180},(_,i)=>({id:'item-'+i,type:'mana',tab:Math.floor(i/30),slot:i%30,qty:i+1}));
+ const bag=create({version:1,activeTab:5,items},0);assert.equal(bag.items.length,180);assert.equal(new Set(bag.items.map(i=>i.tab+':'+i.slot)).size,180);
+ assert.equal(bag.count('mana'),16290);assert.ok(bag.items.every(i=>i.tab<5&&i.slot<42));assert.equal(create(bag.snapshot(),0).items.length,180);
+});

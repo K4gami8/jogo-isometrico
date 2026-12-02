@@ -1,0 +1,38 @@
+/* Reusable jade and brass window frame. Content scrolls independently of the handle. */
+.mc-client .game-window{position:fixed!important;box-sizing:border-box!important;padding:0!important;height:auto!important;min-width:0!important;max-width:calc(100vw - 24px)!important;border:2px solid #9b8550!important;border-radius:12px!important;background:#173c37!important;color:#efe3bf;box-shadow:0 12px 32px #0009,inset 0 0 0 2px #ffffff0b;overflow:hidden!important;}
+.mc-client .game-window[hidden]{display:none!important}
+.mc-client .game-window::before,.mc-client .game-window::after{display:none!important}
+.mc-client .game-window .window-header{position:relative!important;display:flex!important;align-items:center!important;justify-content:space-between!important;gap:10px;height:46px!important;min-height:46px;margin:0!important;padding:0 10px 0 16px!important;border:0!important;border-bottom:1px solid #ac92585e!important;background:linear-gradient(#2b6054,#20483f)!important;cursor:grab;touch-action:none;user-select:none;box-sizing:border-box;}
+.mc-client .game-window .window-header:active{cursor:grabbing}
+.mc-client .game-window .window-header h2{font:700 21px Georgia,serif!important;line-height:1!important;letter-spacing:1px!important;margin:0!important;color:#f5deb0!important;text-shadow:0 2px #102d25;}
+.mc-client .game-window .window-header .character-heading small{display:none}
+.mc-client .game-window .window-header button{position:static!important;inset:auto!important;transform:none!important;flex:0 0 28px!important;display:grid!important;place-items:center!important;box-sizing:border-box!important;width:28px!important;height:28px!important;min-width:28px!important;margin:0!important;padding:0 0 2px!important;border:1px solid #d8be7d!important;border-radius:50%!important;background:linear-gradient(#a75139,#723325)!important;color:#fff2d2!important;font:24px/1 Arial,sans-serif!important;box-shadow:inset 0 0 0 2px #ffffff14!important;}
+.mc-client .game-window .window-content{position:relative;max-height:calc(var(--window-max-height,650px) - 48px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#a58d57 #16362f;padding:12px;box-sizing:border-box;}
+.mc-client .game-window .redesign-character-body{padding:0;max-height:none;overflow:visible}
+.mc-client #inventory-panel.game-window{background:linear-gradient(130deg,#3d3a26,#242b22)!important;}
+.mc-client #inventory-panel.game-window .window-header{background:linear-gradient(#6c5733,#4a422b)!important;}
+.mc-client #inventory-panel.game-window .window-content{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:12px;}
+.mc-client #inventory-panel.game-window .window-content>.skin-legacy{display:none!important}
+.mc-client #inventory-panel.game-window .skin-bag-tabs,.mc-client #inventory-panel.game-window .bag-page-editor,.mc-client #inventory-panel.game-window .bag-search-row,.mc-client #inventory-panel.game-window .skin-bag-grid,.mc-client #inventory-panel.game-window .skin-bag-details,.mc-client #inventory-panel.game-window .skin-wallet,.mc-client #inventory-panel.game-window .skin-bag-notice{position:static!important;inset:auto!important;width:auto!important;height:auto!important;grid-column:1/-1;margin:0!important;box-sizing:border-box;}
+.mc-client #inventory-panel.game-window .skin-bag-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;order:0;}
+.mc-client #inventory-panel.game-window .skin-bag-tabs button{min-width:0;height:29px;padding:3px;border:1px solid var(--page-color);border-top:4px solid var(--page-color);background:#242c25;color:#e9dfbd;font:12px Georgia,serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mc-client #inventory-panel.game-window .skin-bag-tabs button[aria-selected=true]{background:linear-gradient(#8b7142,#58472b);box-shadow:0 0 0 1px #ead99e inset;color:#fff5d2;}
+.bag-page-editor{display:flex;align-items:center;gap:7px;order:1;}
+.bag-page-editor input{min-width:0;box-sizing:border-box;border:1px solid #8e7a50;border-radius:4px;background:#242b24;color:#f3e3be;height:28px;}
+.bag-page-editor input:not([type=color]){flex:1;padding:4px 8px;width:100px;}
+.bag-page-editor input[type=color]{width:34px;padding:2px;cursor:pointer;}
+.bag-page-editor button{height:28px;padding:3px 12px;font-size:12px;}
+.mc-client #inventory-panel.game-window .bag-search-row{order:2;display:flex;align-items:center;gap:8px;font-size:11px;}
+.mc-client #inventory-panel.game-window .bag-search-row input{width:auto;min-width:0;flex:1;height:27px;}
+.mc-client #inventory-panel.game-window .skin-bag-grid{order:3;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-template-rows:repeat(6,43px);gap:5px;}
+.mc-client #inventory-panel.game-window .skin-slot{position:relative!important;width:100%!important;height:43px!important;min-width:0!important;min-height:0!important;padding:0!important;border:1px solid #8c7952!important;border-radius:5px;background:linear-gradient(#243c38,#1b2c2b)!important;box-shadow:inset 0 1px 5px #0007;}
+.mc-client #inventory-panel.game-window .skin-slot:hover{border-color:#f0d58f!important}
+.mc-client #inventory-panel.game-window .skin-slot.selected{outline:2px solid #e7c365;outline-offset:-3px}
+.mc-client #inventory-panel.game-window .skin-bag-details{order:4;min-height:54px;padding:7px 9px!important;border:1px solid #8c79524d;border-radius:5px;background:#152d2777;overflow:visible;}
+.mc-client #inventory-panel.game-window .skin-bag-details p{margin:2px 0;font-size:11px;line-height:1.3;}
+.mc-client #inventory-panel.game-window .bag-tool{position:static!important;inset:auto!important;width:auto!important;height:32px!important;order:5;min-width:0;padding:4px!important;font-size:12px!important;}
+.mc-client #inventory-panel.game-window .skin-wallet{order:6;display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+.mc-client #inventory-panel.game-window .skin-wallet span{height:20px;box-sizing:border-box;}
+.mc-client #inventory-panel.game-window .skin-bag-notice{order:7;min-height:14px;font:11px Georgia,serif!important;}
+.mc-client #inventory-panel.game-window .skin-discard-confirm{position:absolute;inset:180px 18px auto!important;width:auto!important;height:auto!important;z-index:4;padding:18px;background:#26392f;border:2px solid #c0a160;border-radius:8px;}
+.mc-client #inventory-panel.game-window .skin-discard-confirm[hidden]{display:none!important}

@@ -217,21 +217,21 @@
   }
   $('rest').addEventListener('click', rest);
   for (const id of ['hero', 'helper']) $(id + '-visual').addEventListener('change', () => { characterVisuals[id] = $(id + '-visual').value; });
-  function closePanels() {
-    for (const [panel, toggle] of [['attributes-panel', 'attributes-toggle'], ['helper-panel', 'helper-toggle'], ['skills-panel', 'skills-toggle'], ['inventory-panel','inventory-toggle'], ['quests-panel','quests-toggle']]) { $(panel).hidden = true; $(toggle).setAttribute('aria-expanded', 'false'); }
-    for(const id of ['inventory-panel','guide-dialog'])$(id).hidden=true;
-  }
-  function togglePanel(panel, toggle, close) {
-    const open = $(panel).hidden; closePanels();
-    if (open) { $(panel).hidden = false; $(toggle).setAttribute('aria-expanded', 'true'); target = null; pendingInteraction=null; world.stop(); $(close).focus(); }
-    else $(toggle).focus();
+  const panelToggles={'attributes-panel':'attributes-toggle','helper-panel':'helper-toggle','skills-panel':'skills-toggle','inventory-panel':'inventory-toggle','quests-panel':'quests-toggle'};
+  let openPanels=[];
+  function closePanel(id){$(id).hidden=true;const toggle=panelToggles[id];if(toggle)$(toggle).setAttribute('aria-expanded','false');openPanels=openPanels.filter(p=>p!==id);}
+  function closePanels(){for(const id of [...Object.keys(panelToggles),'guide-dialog'])closePanel(id);}
+  function openPanel(id){openPanels=openPanels.filter(p=>!$(p).hidden&&p!==id);if(openPanels.length>=2)closePanel(openPanels[0]);$(id).hidden=false;openPanels.push(id);const toggle=panelToggles[id];if(toggle)$(toggle).setAttribute('aria-expanded','true');}
+  function togglePanel(panel,toggle,close){
+    if($(panel).hidden){openPanel(panel);target=null;pendingInteraction=null;world.stop();$(close).focus();}
+    else{closePanel(panel);$(toggle).focus();}
   }
   $('attributes-toggle').addEventListener('click', () => togglePanel('attributes-panel', 'attributes-toggle', 'attributes-close'));
-  $('attributes-close').addEventListener('click', () => { closePanels(); $('attributes-toggle').focus(); });
+  $('attributes-close').addEventListener('click', () => { closePanel('attributes-panel'); $('attributes-toggle').focus(); });
   $('helper-toggle').addEventListener('click', () => togglePanel('helper-panel', 'helper-toggle', 'helper-close'));
-  $('helper-close').addEventListener('click', () => { closePanels(); $('helper-toggle').focus(); });
+  $('helper-close').addEventListener('click', () => { closePanel('helper-panel'); $('helper-toggle').focus(); });
   $('skills-toggle').addEventListener('click', () => { togglePanel('skills-panel', 'skills-toggle', 'skills-close'); renderSkillsPanel(); });
-  $('skills-close').addEventListener('click', () => { closePanels(); $('skills-toggle').focus(); });
+  $('skills-close').addEventListener('click', () => { closePanel('skills-panel'); $('skills-toggle').focus(); });
   for (const unit of [hero, helper]) $('skills-' + unit.id).addEventListener('click', () => { skillsOwner = unit; renderSkillsPanel(); });
   $('quick-cast').addEventListener('change', () => {
     if (busy()) { renderSkillsPanel(); return; }
@@ -526,7 +526,7 @@
   });
   document.addEventListener('visibilitychange', () => { previousTime = null; });
   new ResizeObserver(resize).observe(canvas);
-  function openGuide(){closePanels();$('guide-dialog').hidden=false;$('guide-text').textContent='Bem-vindo! Posso ajudar você a testar a exploração e o combate nos arredores.';$('quest-action').textContent=session.state.quest==='ready'?'Receber recompensa':session.state.quest==='available'?'Aceitar missão':'Ver missão';}
+  function openGuide(){openPanel('guide-dialog');$('guide-text').textContent='Bem-vindo! Posso ajudar você a testar a exploração e o combate nos arredores.';$('quest-action').textContent=session.state.quest==='ready'?'Receber recompensa':session.state.quest==='available'?'Aceitar missão':'Ver missão';}
   function interactWith(actor){
     if(battle)return;
     closePanels();world.stop();target=null;marker=null;pendingInteraction=null;
@@ -551,10 +551,10 @@
   });
   $('inventory-toggle').addEventListener('click',()=>togglePanel('inventory-panel','inventory-toggle','inventory-close'));
   $('quests-toggle').addEventListener('click',()=>togglePanel('quests-panel','quests-toggle','quests-close'));
-  $('quests-close').addEventListener('click',closePanels);
+  $('quests-close').addEventListener('click',()=>closePanel('quests-panel'));
   $('journal-guide').addEventListener('click',()=>{if(battle)return;if(!world.scene.safe)$('travel').click();$('talk-guide').click();});
-  $('inventory-close').addEventListener('click',closePanels);
-  $('guide-close').addEventListener('click',closePanels);
+  $('inventory-close').addEventListener('click',()=>closePanel('inventory-panel'));
+  $('guide-close').addEventListener('click',()=>closePanel('guide-dialog'));
   $('quest-action').addEventListener('click',()=>{if(battle)return;$('guide-text').textContent=session.quest();resources();});
   $('drink-potion').addEventListener('click',()=>{if(battle)return;showLog([session.potion()]);resources();});
   $('buy-potion').addEventListener('click',()=>{if(battle)return;$('guide-text').textContent=session.buy();resources();});
@@ -576,7 +576,6 @@
     navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Modo offline indisponível:', error));
   }
 })();
-
 
 
 
