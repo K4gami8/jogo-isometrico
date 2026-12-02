@@ -54,3 +54,7 @@
 @media(max-width:600px){.mc-client .hero-hud{min-height:94px}.mc-client .hero-hud .redesign-portrait{width:49px;height:64px}.mc-client .helper-hud{top:116px;min-height:80px}.mc-client .mc-toolbar{top:210px}.mc-client #inventory-panel.gold-bag{width:390px;left:auto;right:8px;bottom:94px;transform:scale(.86);transform-origin:bottom right}.mc-client .hero-heading{font-size:11px;padding:2px 3px}}
 @media(max-height:680px){.mc-client #inventory-panel.gold-bag{bottom:88px;transform:scale(.84);transform-origin:bottom right}}
 
+/* Combat keeps the contextual action bar in the menu's usual right-hand position. */
+.mc-client.is-battle .bottom-menu.panel,.mc-client.is-battle .mc-toolbar{display:none!important;}
+.mc-client.is-battle #battle-actions{left:auto;right:max(18px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));transform:none;max-width:calc(100vw - 36px);}
+@media(max-width:600px){.mc-client.is-battle #battle-actions{right:10px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - 20px);}.mc-client.is-battle .event-panel{bottom:135px;}}
