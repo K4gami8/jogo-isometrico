@@ -47,3 +47,57 @@
 .bag-settings-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;}
 .bag-settings-actions button{padding:7px 11px;border:1px solid #a18954;border-radius:4px;background:linear-gradient(#77603a,#4b412c);color:#f5e7c2;font-size:12px;cursor:pointer;}
 .bag-settings-actions button:disabled{opacity:.5;cursor:default;}
+
+/* Fantasy window theme: shared carved jade frame, aged gold and inset surfaces. */
+.mc-client .game-window{--frame-gold:#bc995b;--frame-light:#f4dfa0;--jade-deep:#092e2b;--jade-mid:#205b51;border:2px solid #b59a62!important;border-radius:15px 5px 15px 5px!important;background:radial-gradient(ellipse at 20% 0%,#33726344,transparent 55%),repeating-linear-gradient(115deg,#fff1 0,#fff0 1px,#fff0 7px),linear-gradient(135deg,#174b43,#092e2b)!important;box-shadow:0 16px 34px #001a18bb,0 0 0 1px #16372c,inset 0 0 0 2px #433d24,inset 0 0 0 4px #c7ac5a33!important;}
+.mc-client #inventory-panel.game-window,.mc-client #attributes-panel.game-window{background:radial-gradient(ellipse at 20% 0%,#33726344,transparent 55%),repeating-linear-gradient(115deg,#fff1 0,#fff0 1px,#fff0 7px),linear-gradient(135deg,#174b43,#092e2b)!important;}
+.mc-client .game-window::before{content:'';display:block!important;position:absolute;inset:5px;width:auto;height:auto;background:none;border:1px solid #d5bd794d;border-radius:9px 2px 9px 2px;pointer-events:none;z-index:8;box-shadow:inset 0 0 8px #0005;}
+.mc-client .game-window::after{content:'◆';display:block!important;position:absolute;bottom:0;left:calc(50% - 20px);width:40px;height:10px;line-height:10px;font-size:10px;text-align:center;color:#ddc47f;background:#133e35;pointer-events:none;z-index:9;text-shadow:0 1px #000;}
+.mc-client .game-window .window-header,.mc-client #inventory-panel.game-window .window-header{height:48px!important;min-height:48px!important;border-bottom:2px solid #af945b!important;background:linear-gradient(90deg,#0b3b33,#377766 48%,#113e34)!important;box-shadow:inset 0 1px #f5dc8b80,inset 0 -3px #082b27,inset 0 -4px #d9c07a44;}
+.mc-client .game-window .window-header::before{content:'';position:absolute;inset:6px 7px 7px;border:1px solid #ccb67755;border-radius:8px 2px 8px 2px;pointer-events:none;}
+.mc-client .game-window .window-header h2{position:absolute;left:50%;top:13px;transform:translateX(-50%);max-width:calc(100% - 118px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 20px/22px Georgia,serif!important;letter-spacing:1.3px!important;text-align:center;text-shadow:0 2px 1px #06261e,0 0 12px #dbc68033;}
+.mc-client .game-window .window-header h2::before,.mc-client .game-window .window-header h2::after{content:'◇';display:inline-block;font-size:13px;vertical-align:2px;color:#d4b76d;margin:0 9px;}
+.mc-client .game-window .window-header>button,.mc-client .game-window .window-header>.window-header-actions{margin-left:auto!important;z-index:1;}
+.mc-client .game-window .window-header .character-heading{margin:0;}
+.mc-client .game-window .window-header button{color:#e8d5a4!important;text-shadow:0 2px #0008;cursor:pointer;}
+.mc-client .game-window .window-content{padding:14px;scrollbar-color:#b9a26b #092e29;background:radial-gradient(ellipse at 50% 0%,#64917b13,transparent 55%);}
+.mc-client #inventory-panel.game-window .window-content{padding:13px;gap:9px;}
+.mc-client #inventory-panel.game-window .skin-bag-tabs{gap:7px;padding:0 1px 3px;}
+.mc-client #inventory-panel.game-window .skin-bag-tabs button{position:relative;height:31px;border:1px solid #ddc185;border-radius:7px 7px 3px 3px;background:linear-gradient(#ffffff50,#ffffff08 45%,#00000038),var(--page-color);box-shadow:inset 0 1px #fff8,inset 1px 0 #fff3,inset 0 -2px #0005,0 2px 3px #0004;font:700 12px Georgia,serif;transition:filter .12s,box-shadow .12s;}
+.mc-client #inventory-panel.game-window .skin-bag-tabs button:hover{filter:brightness(1.14);}
+.mc-client #inventory-panel.game-window .skin-bag-tabs button[aria-selected=true]{background:linear-gradient(#ffffff65,#ffffff15 42%,#00000022),var(--page-color);outline:1px solid #f6dd9e;outline-offset:2px;box-shadow:inset 0 0 0 1px #ffe5a9,0 0 9px #ddbe6e55;}
+.mc-client #inventory-panel.game-window .bag-search-row{color:#ccbd92;font:11px Georgia,serif;}
+.mc-client #inventory-panel.game-window .bag-search-row input{border:1px solid #b89a61;border-radius:5px;background:linear-gradient(#092b26,#103d34);box-shadow:inset 0 2px 4px #0006;color:#f2e4c0;padding:5px 9px;}
+.mc-client #inventory-panel.game-window .bag-search-row input::placeholder{color:#afc3ac;}
+.mc-client #inventory-panel.game-window .skin-bag-grid{gap:5px;padding:5px!important;border:1px solid #987f4f;border-radius:7px;background:#062721;box-shadow:0 1px #e7cf7733,inset 0 0 0 2px #031c1a;}
+.mc-client #inventory-panel.game-window .skin-slot{border:1px solid #72917a!important;border-radius:5px 2px 5px 2px;background:radial-gradient(ellipse at 50% 80%,#3f746533,transparent 80%),linear-gradient(#153c34,#092d29)!important;box-shadow:inset 0 0 0 1px #051f1a,inset 0 2px 6px #0009,0 1px #d7c17a22;}
+.mc-client #inventory-panel.game-window .skin-slot.has-item{border-color:#c2aa6e!important;background:radial-gradient(ellipse at center,#43756388,#123a31 80%)!important;box-shadow:inset 0 0 0 1px #c0a46a44,inset 0 0 10px #0005;}
+.mc-client #inventory-panel.game-window .skin-slot .item-count{color:#fff1bc;text-shadow:1px 1px #071c13,-1px -1px #071c13;font-weight:700;}
+.mc-client #inventory-panel.game-window .skin-bag-details{border:1px solid #9c895c88;border-radius:7px 2px 7px 2px;background:linear-gradient(110deg,#092e28e8,#154338c9);box-shadow:inset 0 0 0 2px #0002;padding:8px 10px!important;}
+.mc-client #inventory-panel.game-window .skin-bag-details strong{font:700 13px Georgia,serif;color:#eed896;}
+.mc-client #inventory-panel.game-window .skin-bag-details p{font:11px/1.4 'Segoe UI',sans-serif;color:#c3d2bc;}
+.mc-client #inventory-panel.game-window .bag-tool,.mc-client .game-window .formation-controls button,.bag-settings-actions button{border:1px solid #c8aa6b;border-radius:6px 2px 6px 2px;background:linear-gradient(#967b44,#62512d 52%,#493e26);box-shadow:inset 0 1px #ffe8ac77,inset 0 0 0 2px #3a321c55,0 2px 2px #0005;color:#fff0c0;font:700 12px Georgia,serif;cursor:pointer;}
+.mc-client #inventory-panel.game-window .bag-tool:not(:disabled):hover,.bag-settings-actions button:hover{filter:brightness(1.15);}
+.mc-client #inventory-panel.game-window .bag-tool:disabled{opacity:.45;filter:saturate(.5);}
+.mc-client #inventory-panel.game-window .skin-wallet{border-top:1px solid #b79f5b55;padding-top:7px;}
+.mc-client #inventory-panel.game-window .skin-wallet span{background:#092e28;border:1px solid #8f805055;border-radius:3px;padding:3px 7px;font:11px Georgia,serif;color:#e5d5a7;height:22px;}
+.mc-client #inventory-panel.game-window .skin-bag-notice{color:#b8cbb1;}
+.mc-client #inventory-panel.game-window .bag-tab-settings{border:2px solid #c6a86a;border-radius:10px 3px 10px 3px;background:radial-gradient(ellipse at top,#285f4e,#0b3028 80%);box-shadow:0 12px 28px #001b16dd,inset 0 0 0 3px #c9ad6044;}
+.mc-client .game-window .character-paper{position:relative;border:1px solid #a6925a66;border-radius:9px 3px 9px 3px;padding:9px 7px;background:radial-gradient(circle at 50% 47%,transparent 47px,#bba46b22 48px,transparent 50px,transparent 59px,#bba46b44 60px,transparent 62px),conic-gradient(from 45deg at 50% 47%,#6e9a7a15,transparent 25%,#6e9a7a15 50%,transparent 75%,#6e9a7a15),linear-gradient(#123c33,#092d28);box-shadow:inset 0 0 16px #021b17aa;}
+.mc-client .game-window .skin-gear button{border:1px solid #b8a16c77;border-radius:5px 2px 5px 2px;background:linear-gradient(#224d3d,#12362c);box-shadow:inset 0 1px #c5bb7b33,inset 0 0 0 2px #031d1833;color:#e6d9b1;font:11px Georgia,serif;}
+.mc-client .game-window .skin-gear button:hover{border-color:#efda9a;background:#28533e;}
+.mc-client .game-window .character-resources{padding:9px 0;border-color:#bca36855;}
+.mc-client .game-window .skin-character-vitals span{border:1px solid #b89c69;border-radius:4px;box-shadow:inset 0 1px #f6d99833,inset 0 0 5px #0005;background:linear-gradient(#8d4645,#5d3130);font:700 12px Georgia,serif;color:#fff0cd;}
+.mc-client .game-window .skin-character-vitals span:nth-child(2){border-color:#a5b698;background:linear-gradient(#356d7b,#214e5a);}
+.mc-client .game-window .redesign-character-body h3{display:flex;align-items:center;gap:8px;color:#eed699;font:700 16px Georgia,serif;letter-spacing:.5px;text-shadow:0 1px #031d17;}
+.mc-client .game-window .redesign-character-body h3::after{content:'';height:1px;flex:1;background:linear-gradient(90deg,#c7a86d88,transparent);}
+.mc-client .game-window .skin-character-stats{gap:3px;}
+.mc-client .game-window .skin-stat-row{border:1px solid #8ca17d22;border-radius:4px;padding:3px 5px;background:linear-gradient(90deg,#38634c33,transparent);height:30px;box-sizing:border-box;}
+.mc-client .game-window .skin-stat-row:nth-child(even){background:#061f1b33;}
+.mc-client .game-window .skin-stat-row dt{font:12px Georgia,serif;color:#dedbb9;}
+.mc-client .game-window .skin-stat-row dd span{border-color:#ae955d88;border-radius:3px;background:#082b24;color:#f1dba0;font:700 12px/20px Georgia,serif;box-shadow:inset 0 1px 4px #0007;}
+.mc-client .game-window .skin-stat-row dd button{border-color:#c7aa6d;background:linear-gradient(#aa9257,#766133 55%,#4d4225);color:#fff1bc;border-radius:4px;box-shadow:inset 0 1px #fff1ab55,0 1px 2px #0008;}
+.mc-client .game-window .skin-character-derived span{border:1px solid #a38e5855;border-left:3px solid #b99b58;border-radius:4px 2px 4px 2px;background:linear-gradient(90deg,#143e31,#092d25);color:#e5d7aa;font:12px Georgia,serif;box-shadow:inset 0 1px #ffffff08;}
+.mc-client .game-window .mc-original-tabs button{border:1px solid #a68f56;background:linear-gradient(#2b5946,#133a2d);color:#e4d4a2;font-family:Georgia,serif;border-radius:5px 5px 1px 1px;}
+.mc-client .game-window .mc-original-tabs button[aria-selected=true]{background:linear-gradient(#a18a4e,#65542e);color:#fff0c5;}
+@media(max-width:600px){.mc-client .game-window .window-header h2{font-size:18px!important;letter-spacing:.5px!important;}.mc-client .game-window .window-header h2::before,.mc-client .game-window .window-header h2::after{margin:0 4px;font-size:10px;}.mc-client .game-window .character-paper{padding:7px 4px;grid-template-columns:70px minmax(80px,1fr) 70px;}.mc-client .game-window .skin-gear button{font-size:10px;}}
