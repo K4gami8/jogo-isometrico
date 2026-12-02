@@ -48,3 +48,12 @@ test('direct NPC target walks from far away, reopens nearby without a path and h
   $('travel').events.click();assert.equal($('guide-target').hidden,true);
   a.tick(2);$('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);assert.equal($('guide-target').hidden,true);
 });
+
+test('abas alternam sem sobreposição e visual cogumelo do ajudante é salvo',()=>{
+  const a=boot(),$=a.$;a.tick();
+  $('quests-toggle').events.click();assert.equal($('quests-panel').hidden,false);
+  $('inventory-toggle').events.click();assert.equal($('quests-panel').hidden,true);assert.equal($('inventory-panel').hidden,false);
+  $('helper-toggle').events.click();assert.equal($('inventory-panel').hidden,true);assert.equal($('helper-panel').hidden,false);
+  $('helper-visual').value='mushroom';$('helper-visual').events.change();a.tick(50);assert.equal(a.saved().visuals.helper,'mushroom');
+});
+

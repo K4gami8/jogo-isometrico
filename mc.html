@@ -8,7 +8,7 @@
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="mc.css" />
+  <link rel="stylesheet" href="mc.css" /><link rel="stylesheet" href="mc-original-ui.css" />
   <script src="movement.js" defer></script>
   <script src="combat.js" defer></script>
   <script src="assets/mc-test/manifest.js" defer></script>
@@ -17,7 +17,7 @@
   <script src="sprites.js" defer></script>
   <script src="mc-world.js" defer></script>
   <script src="mc-session.js" defer></script>
-  <script src="mc-game.js" defer></script>
+  <script src="mc-game.js" defer></script><script src="mc-original-ui.js" defer></script>
 </head>
 <body>
 <main class="game-shell mc-client" id="game-shell">
@@ -63,7 +63,7 @@
   <section class="event-panel panel" aria-label="Registro do jogo">
     <div class="event-heading"><span id="log-heading">MUNDO</span><span class="live-dot"></span></div>
     <ol id="battle-log" aria-live="polite"><li>Bem-vindo aos Campos de Alpha.</li><li>Clique no chão para caminhar.</li><li>Zonas vermelhas: 22% de chance de cogumelo por unidade percorrida.</li></ol>
-    <div class="log-footer" id="log-footer">Esc · Parar caminhada <span>R · Descansar no centro</span></div>
+    <div class="log-footer" id="log-footer">Esc · Parar caminhada <span>R · Retorno à vila</span></div>
   </section>
   <nav class="action-bar panel" id="battle-actions" aria-label="Ações de combate" hidden>
     <span id="action-owner" class="action-owner"></span>
@@ -77,7 +77,7 @@
   <nav class="bottom-menu panel" aria-label="Menu do personagem">
     <button id="quests-toggle" aria-expanded="false" aria-controls="quests-panel"><span>▤</span><b>Missões</b></button>
     <button id="inventory-toggle" aria-expanded="false" aria-controls="inventory-panel"><span>▣</span><b>Bolsa</b></button>
-    <button id="rest" title="Recuperar vida e mana no centro"><span>⌂</span><b>Descansar</b></button>
+    <button id="rest" title="Retornar à vila"><span>⌂</span><b>Retorno</b></button>
     <button id="helper-toggle" aria-expanded="false" aria-controls="helper-panel"><span>♧</span><b>Ajudante</b></button>
     <button id="skills-toggle" aria-expanded="false" aria-controls="skills-panel"><span>✧</span><b>Habilidades</b></button>
     <button id="attributes-toggle" aria-expanded="false" aria-controls="attributes-panel"><span>☷</span><b>Personagem</b></button>
@@ -117,6 +117,7 @@
 </main>
 </body>
 </html>
+
 
 
 

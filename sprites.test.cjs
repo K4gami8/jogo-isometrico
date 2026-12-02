@@ -35,3 +35,11 @@ test('renderização usa recorte e âncora do frame; falha de carregamento permi
   assert.equal(renderer(false).api.draw(ctx,'male',{x:0,y:0}),false);
   assert.equal(api.draw(ctx,'unknown',{x:0,y:0}),false);
 });
+
+test('cogumelo usa idle ao deslocar, preservando ataques',()=>{
+ const sandbox={console,Image:class{set src(v){this.onload();}}};vm.runInNewContext(fs.readFileSync('assets/mc-test/manifest.js','utf8'),sandbox);vm.runInNewContext(fs.readFileSync('assets/mc-world/sprites.js','utf8'),sandbox);vm.runInNewContext(fs.readFileSync('sprites.js','utf8'),sandbox);
+ let args;const ctx={save(){},restore(){},drawImage(...v){args=v;}};
+ sandbox.MCSprites.draw(ctx,'mushroom',{x:0,y:0},{state:0,time:.3});const idle=args.slice(1);
+ for(const state of [1,2]){sandbox.MCSprites.draw(ctx,'mushroom',{x:0,y:0},{state,time:.3});assert.deepEqual(args.slice(1),idle);}
+});
+

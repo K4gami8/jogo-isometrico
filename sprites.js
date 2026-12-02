@@ -19,7 +19,8 @@
     const atlas = atlases[model];
     if (!atlas?.ready) return false;
     const { time = 0, state = 0, facing = 0, scale = 1, progress = null, hit = false } = options;
-    const sequence = atlas.metadata.animations[facing + '-' + state] || atlas.metadata.animations[facing + '-0'];
+    const animationState = model === 'mushroom' && (state === 1 || state === 2) ? 0 : state;
+    const sequence = atlas.metadata.animations[facing + '-' + animationState] || atlas.metadata.animations[facing + '-0'];
     if (!sequence?.length) return false;
     const index = progress === null ? Math.floor(time * atlas.metadata.fps) % sequence.length : Math.min(sequence.length - 1, Math.floor(Math.max(0, progress) * sequence.length));
     const frame = atlas.metadata.frames[sequence[index]];
@@ -35,3 +36,4 @@
   root.MCSprites = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);
+
