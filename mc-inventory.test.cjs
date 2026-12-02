@@ -1,0 +1,24 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{create}=require('./mc-inventory.js');
+test('moving swaps slots across tabs and persists layout without duplicating items',()=>{
+ const bag=create(null,7);assert.equal(bag.count('health'),7);const before=bag.items.length;
+ assert.equal(bag.move('health',1,0),true);assert.equal(bag.items.find(i=>i.id==='mask').tab,0);
+ bag.move('health',3,12);bag.setTab(3);const restored=create(JSON.parse(JSON.stringify(bag.snapshot())),7);
+ assert.equal(restored.items.find(i=>i.id==='health').slot,12);assert.equal(restored.activeTab,3);assert.equal(restored.items.length,before);
+});
+test('lock blocks moving, organizing and discarding; unlock restores actions',()=>{
+ const bag=create(null,3),snapshot=JSON.stringify(bag.items);bag.toggleLock();
+ assert.equal(bag.move('health',1,2),false);assert.equal(bag.organize(0),false);assert.equal(bag.discard('health'),false);assert.equal(JSON.stringify(bag.items),snapshot);
+ assert.equal(create(bag.snapshot(),3).locked,true);bag.toggleLock();assert.equal(bag.discard('health'),true);assert.equal(bag.count('health'),0);
+ const restored=create(bag.snapshot(),0);assert.equal(restored.count('health'),0);
+});
+test('organizing keeps quantities and categories; invalid destinations and duplicate saves are rejected',()=>{
+ const bag=create(null,9);bag.move('health',0,22);bag.move('mana',0,18);bag.organize(0);
+ assert.deepEqual(bag.items.filter(i=>i.tab===0).map(i=>i.slot).sort(),[0,1]);assert.equal(bag.count('health'),9);
+ assert.equal(bag.move('health',99,0),false);assert.equal(bag.move('health',1,-1),false);assert.equal(bag.move('missing',0,0),false);
+ const raw=bag.snapshot();raw.items.push({...raw.items[0]});assert.equal(create(raw,9).items.length,bag.items.length);
+});
+test('quest/shop potion counts update existing moved stack rather than resetting its slot',()=>{
+ const bag=create(null,3);bag.move('health',2,7);bag.syncHealth(5);assert.equal(bag.count('health'),5);assert.equal(bag.items.find(i=>i.type==='health').slot,7);
+ bag.syncHealth(0);assert.equal(bag.count('health'),0);bag.syncHealth(2);assert.equal(bag.count('health'),2);
+});
+

@@ -7,6 +7,7 @@
   const hero = rules.createHero(), helper = rules.createHelper(hero), encounters = rules.encounterTracker();
   const world = MCWorld.create(MCScenes);
   const session = MCSession.create(localStorage, rules, hero, helper);
+  const bag = globalThis.MCInventory?.create(session.raw?.inventory,session.state.potions);
   if (session.raw?.scene) world.switchScene(session.raw.scene);
   const characterVisuals = { hero: 'male', helper: 'female', enemy: 'mushroom', 'enemy-back': 'mushroom' };
   let walking = false, walkFacing = 0;
@@ -29,7 +30,7 @@
   const busy = () => Boolean(animation || queue.length);
   function save() {
     if (battle) return;
-    session.save({scene:world.scene.id,position:{...player},visuals:characterVisuals,formation:helperConfig.formation,helperEnabled:helperConfig.enabled});
+    session.save({scene:world.scene.id,position:{...player},visuals:characterVisuals,formation:helperConfig.formation,helperEnabled:helperConfig.enabled,inventory:bag?.snapshot()});
     $('save-status').textContent = session.status;
   }
   function updateCampaign() {
@@ -55,6 +56,7 @@
     $('battle-log').scrollTop = $('battle-log').scrollHeight;
   }
   function resources() {
+    bag?.syncHealth(session.state.potions);
     const values = rules.derived(hero.stats), helperValues = rules.derived(helper.stats);
     const hp = battle ? visualHp.hero : hero.hp;
     $('hero-hp').textContent = hp + ' / ' + values.maxHp;
@@ -543,6 +545,10 @@
   $('buy-potion').addEventListener('click',()=>{if(battle)return;$('guide-text').textContent=session.buy();resources();});
   $('heal-party').addEventListener('click',()=>{if(battle)return;rules.recover(hero);rules.recover(helper);$('guide-text').textContent='Todo o grupo recuperou vida e mana.';resources();});
   window.addEventListener('pagehide',save);
+  globalThis.MCClient={hero,helper,bag,progress:session.state,canEdit:()=>!battle,refresh:resources,
+    commitInventory(){if(battle||!bag)return;session.state.potions=bag.count('health');resources();},
+    useInventoryItem(id){if(battle||!bag||bag.locked)return;const item=bag.items.find(i=>i.id===id);if(item?.type==='health'){showLog([session.potion()]);resources();}}
+  };
   for(const id of ['hero','helper'])$(id+'-visual').value=characterVisuals[id];
   $('helper-enabled').checked=helperConfig.enabled;
   showLog(['Cliente moderno · MC Main','Clique no chão para caminhar. Use Guia para iniciar a missão de teste.','Progresso local: salvo automaticamente fora de combate.']);
