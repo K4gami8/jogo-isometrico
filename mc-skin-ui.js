@@ -7,7 +7,7 @@
   const panel=$('inventory-panel'),close=$('inventory-close'),legacy=el('div','skin-legacy');
   for(const n of [...panel.children])if(n!==close)legacy.append(n);
   panel.replaceChildren(close,legacy);panel.classList.add('skin-bag');close.classList.add('skin-close');
-  let tab=bag.activeTab,selected=null,pendingDiscard=null,suppressClick=false;
+  let tab=bag.activeTab,selected=null,pendingDiscard=null,suppressClick=false,editorTab=-1;
   const tabs=el('div','skin-bag-tabs'),grid=el('div','skin-bag-grid'),details=el('div','skin-bag-details'),notice=el('p','skin-bag-notice');notice.setAttribute('aria-live','polite');
   const confirm=el('div','skin-discard-confirm');confirm.hidden=true;
   const yes=button('Confirmar descarte','',()=>{if(api.canEdit()&&bag.discard(pendingDiscard)){selected=null;api.commitInventory();notice.textContent='Item descartado.';}pendingDiscard=null;confirm.hidden=true;render();});yes.textContent='Jogar fora';
@@ -34,8 +34,7 @@
   const wallet=el('div','skin-wallet');panel.append(tabs,editor,grid,details,use,organize,trash,lock,wallet,notice,confirm);
   function render(){
     tabButtons.forEach((b,i)=>{const page=bag.pages[i];b.setAttribute('aria-selected',String(i===tab));b.textContent=page.name===String(i+1)?page.name:(i+1)+' · '+page.name;b.title='Página '+(i+1)+' · '+page.name;b.style.setProperty('--page-color',page.color);});
-    if(document.activeElement!==pageName)pageName.value=bag.pages[tab].name;
-    if(document.activeElement!==pageColor)pageColor.value=bag.pages[tab].color;
+    if(editorTab!==tab){pageName.value=bag.pages[tab].name;pageColor.value=bag.pages[tab].color;editorTab=tab;}
     pageSave.disabled=bag.locked||!api.canEdit();
     for(let i=0;i<slots.length;i++){
       const b=slots[i],item=bag.items.find(v=>v.tab===tab&&v.slot===i);b.replaceChildren();b.draggable=false;b.classList.toggle('selected',Boolean(item&&selected===item.id));b.classList.toggle('has-item',Boolean(item));

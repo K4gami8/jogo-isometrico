@@ -3,7 +3,7 @@
   const TABS=['1','2','3','4','5'],SLOTS=42;
   const ITEMS={health:{name:'Poção de vida',icon:'health'},mana:{name:'Poção de mana',icon:'mana'},mask:{name:'Máscara de teste',icon:'mask'},scroll:{name:'Pergaminho de teste',icon:'scroll'},gift:{name:'Caixa de teste',icon:'gift'}};
   function create(raw,potions=3){
-    let locked=raw?.locked===true,activeTab=Number.isInteger(raw?.activeTab)&&raw.activeTab>=0&&raw.activeTab<TABS.length?raw.activeTab:0, items=[];
+    let locked=raw?.locked===true,activeTab=Number.isInteger(raw?.activeTab)&&raw.activeTab>=0&&raw.activeTab<(raw.version===1?6:TABS.length)?Math.min(raw.activeTab,4):0, items=[];
     const pages=TABS.map((name,i)=>({name:String(raw?.pages?.[i]?.name||name).slice(0,16),color:/^#[0-9a-f]{6}$/i.test(raw?.pages?.[i]?.color)?raw.pages[i].color:'#c49a53'}));
     if((raw?.version===1||raw?.version===2)&&Array.isArray(raw.items)){
       const occupied=new Set();
