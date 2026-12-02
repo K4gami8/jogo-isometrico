@@ -32,3 +32,8 @@ test('all 180 legacy stacks migrate from six pages into five without loss or col
  const bag=create({version:1,activeTab:5,items},0);assert.equal(bag.items.length,180);assert.equal(new Set(bag.items.map(i=>i.tab+':'+i.slot)).size,180);
  assert.equal(bag.count('mana'),16290);assert.ok(bag.items.every(i=>i.tab<5&&i.slot<42));assert.equal(create(bag.snapshot(),0).items.length,180);
 });
+test('gem exchanges consume items, return old gems, persist and roll back when storage is full',()=>{
+ const bag=create(null,3);bag.add('ruby',2);bag.add('sapphire',1);assert.equal(bag.exchangeGem('ruby','none'),true);assert.equal(bag.count('ruby'),1);assert.equal(bag.exchangeGem('sapphire','ruby'),true);assert.equal(bag.count('ruby'),2);assert.equal(bag.count('sapphire'),0);assert.equal(bag.exchangeGem('none','sapphire'),true);assert.equal(bag.count('sapphire'),1);
+ const restored=create(bag.snapshot(),3);assert.equal(restored.count('ruby'),2);restored.toggleLock();assert.equal(restored.exchangeGem('ruby','none'),false);
+ const items=Array.from({length:210},(_,i)=>({id:'full-'+i,type:'mana',tab:Math.floor(i/42),slot:i%42,qty:999}));const full=create({version:2,items},0);assert.equal(full.exchangeGem('none','ruby'),false);assert.equal(full.items.length,210);
+});

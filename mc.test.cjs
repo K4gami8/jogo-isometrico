@@ -26,7 +26,7 @@ function boot(options={}){
   const elements=new Map(),ctx=new Proxy({},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});let frame,data=null;
   function element(id){if(options.omitDerived&&id==='derived-stats')return null;if(!elements.has(id))elements.set(id,{hidden:!['game','game-shell'].includes(id),checked:true,value:'',style:{},events:{},classList:{add(){},remove(){},toggle(){}},addEventListener(k,v){this.events[k]=v;},setAttribute(){},focus(){},append(){},replaceChildren(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:1280,height:800})});return elements.get(id);}
   const math=Object.create(Math);math.random=()=>0;
-  const sandbox={Math:math,IsoCombat:rules,IsoMovement:require('./movement.js'),MCWorld:nav,MCScenes,MCSession:session,MCSprites:{draw:()=>true,direction:()=>0},
+  const sandbox={MCServerConfig:options.config?{state:options.config}:undefined,Math:math,IsoCombat:rules,IsoMovement:require('./movement.js'),MCWorld:nav,MCScenes,MCSession:session,MCSprites:{draw:()=>true,direction:()=>0},
     localStorage:{getItem:()=>data,setItem:(_,v)=>data=v},document:{getElementById:element,createElement:()=>element(Symbol()),addEventListener(){}},window:{matchMedia:()=>({matches:false}),addEventListener(){},devicePixelRatio:1},navigator:{},ResizeObserver:class{observe(){}},requestAnimationFrame:f=>frame=f,console};
   vm.runInNewContext(fs.readFileSync('mc-game.js','utf8'),sandbox);let time=0;return{$:element,tick:(n=1)=>{for(let i=0;i<n;i++){time+=50;frame(time);}},saved:()=>JSON.parse(data)};
 }
@@ -61,4 +61,13 @@ test('portal funciona nos dois sentidos mesmo sem o resumo de atributos da inter
   const app=boot({omitDerived:true}),$=app.$;app.tick(2);
   $('portal-target').events.click();app.tick(180);assert.match($('scene-name').textContent,/Arredores/);assert.equal($('hero-health').value,120);
   $('portal-target').events.click();app.tick(40);assert.match($('scene-name').textContent,/Vila/);assert.equal($('hero-health').value,120);
+});
+test('configurable result delay and manual battle exit both preserve rewards',()=>{
+ for(const config of [{autoEndCombat:false,endDelay:1},{autoEndCombat:true,endDelay:3}]){
+  const a=boot({config:{...config,animationDuration:.2}}),$=a.$;a.tick();$('travel').events.click();a.tick(2);$('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);
+  for(let i=0;i<1600&&$('battle-continue').hidden;i++){if(!$('skill-attack').disabled)$('skill-attack').events.click();a.tick();}
+  assert.equal($('battle-continue').hidden,false);a.tick(40);assert.equal($('battle-continue').hidden,false);
+  if(config.autoEndCombat){a.tick(25);assert.equal($('battle-actions').hidden,true);}else{a.tick(150);assert.equal($('battle-continue').hidden,false);$('battle-continue').events.click();}
+  assert.equal(a.saved().progress.gold,50);$('battle-continue').events.click();assert.equal(a.saved().progress.gold,50);
+ }
 });

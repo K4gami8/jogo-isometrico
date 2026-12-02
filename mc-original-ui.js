@@ -30,7 +30,7 @@
     $('attributes-panel').querySelector('h2').textContent='Personagem';
     const equipment=character[0].page;equipment.replaceChildren(element('div','mc-character-silhouette','Aventureiro'),element('p','mc-port-note','Equipamentos do personagem: área original reservada. Os itens e seus efeitos serão reconstruídos para o novo jogo.'));
   }
-  tabs($('skills-panel'),['Ativas','Passivas','Casamento','Treino','Guilda','Arma mágica','Profissões'],0,'mc-skills-window');
+  tabs($('skills-panel'),['Ativos','Passivas'],0,'mc-skills-window');
   const quest=$('quests-panel');
   if(quest){
     quest.classList.add('mc-original-panel','mc-quest-window');
@@ -43,4 +43,3 @@
   }
   const bag=$('inventory-panel');if(bag){bag.classList.add('mc-original-panel','mc-bag-window');const note=element('p','mc-port-note','Bolsa do novo jogo · consumíveis disponíveis para teste. Categorias e equipamentos originais serão transportados progressivamente.');bag.append(note);}
 })();
-

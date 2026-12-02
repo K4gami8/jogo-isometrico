@@ -73,7 +73,7 @@
   const gear=el('div','skin-gear');equipmentLabels.forEach((name,i)=>{const b=button(name+' — espaço de equipamento','',()=>{characterNotice.textContent=name+': ainda não há equipamento neste espaço.';});b.style.left=(i<5?22:271)+'px';b.style.top=(72+(i%5)*39)+'px';gear.append(b);});
   const characterNotice=el('p','skin-character-notice');character.append(gear,characterNotice);
   const preview=el('canvas','skin-character-preview');preview.width=110;preview.height=150;preview.setAttribute('aria-label','Visual do personagem');character.append(preview);
-  function drawPreview(){if(character.hidden)return;const ctx=preview.getContext('2d');ctx.clearRect(0,0,110,150);MCSprites.draw(ctx,$('hero-visual').value,{x:55,y:140},{state:0,facing:0,time:Date.now()/1000,scale:1.2});}
+  function drawPreview(){if(character.hidden||!preview.isConnected)return;const ctx=preview.getContext('2d');ctx.clearRect(0,0,110,150);MCSprites.draw(ctx,$('hero-visual').value,{x:55,y:140},{state:0,facing:0,time:Date.now()/1000,scale:1.2});}
   new MutationObserver(drawPreview).observe(character,{attributes:true,attributeFilter:['hidden']});setInterval(drawPreview,250);
   function characterValues(){const v=IsoCombat.derived(api.hero.stats);vitals.replaceChildren(el('span','',api.hero.hp+'/'+v.maxHp),el('span','',api.hero.mana+'/'+v.maxMana));derived.replaceChildren(...['AF '+v.physical,'AM '+v.magic,'Vel. '+v.speed,'Nível '+api.progress.level].map(t=>el('span','',t)));}
   new MutationObserver(characterValues).observe($('hero-hp'),{childList:true});characterValues();

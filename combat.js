@@ -3,7 +3,7 @@
   'use strict';
   const ZONES = [{ x: 3, y: 3, width: 6, height: 6 }, { x: 15, y: 4, width: 6, height: 6 }, { x: 7, y: 17, width: 10, height: 5 }];
   const ENCOUNTER_CHANCE = .22, SKILL_COST = 10;
-  const STAT_KEYS = ['agility', 'strength', 'vitality', 'intelligence', 'wisdom'];
+  const STAT_KEYS = ['agility', 'strength', 'vitality', 'intelligence', 'wisdom', 'dexterity', 'endurance'];
   const MAX_SKILL_LEVEL = 10;
   const GEMS = {
     none: { name: 'Sem gema', damage: 1, cost: 1 },
@@ -12,7 +12,7 @@
     emerald: { name: 'Esmeralda · +10% dano, −10% mana', damage: 1.1, cost: .9 }
   };
   function skillBook(unit) {
-    if (!unit.skillbook) unit.skillbook = Object.fromEntries(['basic', 'physical', 'skill'].map(id => [id, { level: 1, gem: 'none' }]));
+    if (!unit.skillbook) unit.skillbook = Object.fromEntries(['basic', 'physical', 'skill'].map(id => [id, { level: 1, gem: 'none',gem2:'none' }]));
     return unit.skillbook;
   }
   function upgradeSkill(unit, id) {
@@ -20,14 +20,18 @@
     if (!entry || entry.level >= MAX_SKILL_LEVEL) return false;
     entry.level++; return true;
   }
-  function setGem(unit, id, gem) {
+  function setGem(unit, id, gem,slot=0) {
     const entry = skillBook(unit)[id];
-    if (!entry || !Object.hasOwn(GEMS, gem)) return false;
-    entry.gem = gem; return true;
+    if (!entry || !Object.hasOwn(GEMS, gem)||![0,1].includes(slot)) return false;
+    entry[slot===0?'gem':'gem2'] = gem; return true;
   }
-  function derived(stats) { return { speed: stats.agility, physical: stats.strength * 3, maxHp: stats.vitality * 10, magic: stats.intelligence * 3, maxMana: stats.wisdom * 10 }; }
+  function subattributes(stats,config=root.MCServerConfig?.state){
+    const c=config||{},n=(k,f)=>c[k]??f,s=stats.strength||0,d=stats.dexterity||0,i=stats.intelligence||0,v=stats.vitality||0,e=stats.endurance||0,p=stats.wisdom||0,base=n('baseAccuracy',95);
+    return{meleeAccuracy:Math.min(100,base+s*n('accuracyPerStrength',.25)),meleeCrit:Math.min(60,s*n('meleeCritPerStrength',.2)),penetration:Math.min(75,s*n('penetrationPerStrength',.15)),rangedDamage:d*n('rangedDamagePerDexterity',3),rangedAccuracy:Math.min(100,base+d*n('rangedAccuracyPerDexterity',.3)),rangedCrit:Math.min(60,d*n('rangedCritPerDexterity',.25)),rangedCritDamage:n('criticalMultiplier',150)+d*n('rangedCritDamagePerDexterity',.5),magicAccuracy:Math.min(100,base+i*n('magicAccuracyPerIntelligence',.25)),magicCrit:Math.min(60,i*n('magicCritPerIntelligence',.2)),technicalDamage:i*n('technicalDamagePerIntelligence',1),defense:v*n('defensePerVitality',1),reduction:Math.min(75,e*n('reductionPerEndurance',.5)),manaRegen:p*n('manaRegenPerSpirit',.25),castSpeed:Math.min(75,p*n('castSpeedPerSpirit',.5)),manaSaving:Math.min(60,p*n('manaSavingPerSpirit',.3))};
+  }
+  function derived(stats) {const c=root.MCServerConfig?.state;return {speed:stats.agility,physical:Math.round(stats.strength*(c?.physicalPerStrength??3)),maxHp:Math.max(1,Math.round(stats.vitality*(c?.hpPerVitality??10))),magic:Math.round(stats.intelligence*(c?.magicPerIntelligence??3)),maxMana:Math.round(stats.wisdom*(c?.manaPerSpirit??10))};}
   function createHero() {
-    const unit = { id: 'hero', name: 'Aventureiro', stats: { agility: 6, strength: 5, vitality: 12, intelligence: 8, wisdom: 6 }, hp: 120, mana: 60, quickCast: true };
+    const unit = { id: 'hero', name: 'Aventureiro', stats: { agility: 6, strength: 5, vitality: 12, intelligence: 8, wisdom: 6,dexterity:5,endurance:5 }, hp: 120, mana: 60, quickCast: true };
     skillBook(unit); return unit;
   }
   function createHelper(hero = createHero()) {
@@ -61,9 +65,9 @@
     ];
     const book = unit.side === 'enemy' || unit.id.startsWith('enemy') ? null : skillBook(unit);
     return base.map(skill => {
-      const entry = book?.[skill.id] || { level: 1, gem: 'none' }, gem = GEMS[entry.gem];
-      return { ...skill, baseDamage: skill.damage, baseCost: skill.cost, level: entry.level, gem: entry.gem,
-        damage: Math.ceil(skill.damage * (1 + .15 * (entry.level - 1)) * gem.damage), cost: Math.ceil(skill.cost * gem.cost) };
+      const entry = book?.[skill.id] || { level: 1, gem: 'none' }, gem = GEMS[entry.gem]||GEMS.none,gem2=GEMS[entry.gem2]||GEMS.none,saving=root.MCServerConfig?.state.advancedCombat?1-subattributes(unit.stats).manaSaving/100:1;
+      return { ...skill, baseDamage: skill.damage, baseCost: skill.cost, level: entry.level, gem: entry.gem,gem2:entry.gem2||'none',
+        damage: Math.ceil(skill.damage * (1 + .15 * (entry.level - 1)) * gem.damage*gem2.damage), cost: Math.ceil(skill.cost * gem.cost*gem2.cost*saving) };
     });
   }
   function dangerous(x, y) { return ZONES.some(z => x >= z.x && x < z.x + z.width && y >= z.y && y < z.y + z.height); }
@@ -95,9 +99,15 @@
   function currentUnit(battle) { return battle.units.find(unit => unit.id === battle.planningOrder.find(id => !battle.plans[id])); }
   function hit(battle, actor, target, action) {
     actor.mana -= action.cost;
-    target.hp = Math.max(0, target.hp - action.damage);
-    battle.events.push({ actor: actor.id, target: target.id, action: action.id, name: action.name, damage: action.damage, magic: action.magic });
-    addLog(battle, actor.name + ' → ' + target.name + ': ' + action.name + ', ' + action.damage + ' de dano.');
+    let damage=action.damage,critical=false,miss=false;const cfg=root.MCServerConfig?.state;
+    if(cfg?.advancedCombat){const a=subattributes(actor.stats),t=subattributes(target.stats),ranged=actor.combatStyle==='ranged'&&!action.magic,accuracy=action.magic?a.magicAccuracy:ranged?a.rangedAccuracy:a.meleeAccuracy,random=battle.random||Math.random;
+      miss=random()*100>=accuracy;critical=!miss&&random()*100<(action.magic?a.magicCrit:ranged?a.rangedCrit:a.meleeCrit);
+      const defense=action.magic?0:t.defense/(100+t.defense)*100,reduction=Math.max(0,Math.min(85,t.reduction+defense-(action.magic?0:a.penetration)));
+      damage=miss?0:Math.max(action.damage>0?1:0,Math.round(damage*(1-reduction/100)*(critical?(ranged?a.rangedCritDamage:cfg.criticalMultiplier)/100:1)));
+    }
+    target.hp = Math.max(0, target.hp - damage);
+    battle.events.push({ actor: actor.id, target: target.id, action: action.id, name: action.name, damage,critical,miss, magic: action.magic });
+    addLog(battle, actor.name + ' → ' + target.name + ': ' + action.name + ', ' + damage + ' de dano.'+(miss?' Errou.':critical?' Crítico!':''));
     if (target.hp === 0) addLog(battle, target.name + ' caiu. A posição atrás está exposta.');
     endIfNeeded(battle);
   }
@@ -113,7 +123,7 @@
       const target = targets.find(unit => unit.id === plan?.targetId) || targets[0];
       if (target) hit(battle, actor, target, action);
     }
-    if (battle.status === 'active') { battle.round++; makeOrder(battle); }
+    if (battle.status === 'active') {if(root.MCServerConfig?.state.advancedCombat)for(const unit of battle.units)if(unit.hp>0){const max=derived(unit.stats).maxMana,total=(unit.manaRegenCarry||0)+subattributes(unit.stats).manaRegen,gain=Math.floor(total);unit.mana=Math.min(max,unit.mana+gain);unit.manaRegenCarry=unit.mana>=max?0:total-gain;};battle.round++; makeOrder(battle); }
   }
   function startBattle(hero, enemies = createEnemies(), options = {}) {
     const helper = options.helper && options.helper.hp > 0 ? options.helper : null;
@@ -121,7 +131,7 @@
     if (helper) { helper.side = 'ally'; helper.rank = options.formation === 'front' ? 0 : 1; }
     const foes = Array.isArray(enemies) ? enemies : [enemies];
     foes.forEach((enemy, i) => { enemy.side = 'enemy'; enemy.rank = i; if (!enemy.id) enemy.id = i ? 'enemy-back' : 'enemy'; });
-    const battle = { hero, helper, enemy: foes[0], units: [hero, ...(helper ? [helper] : []), ...foes], order: [], planningOrder: [], plans: {}, round: 1, status: 'active', log: [], events: [] };
+    const battle = { random:options.random||Math.random,hero, helper, enemy: foes[0], units: [hero, ...(helper ? [helper] : []), ...foes], order: [], planningOrder: [], plans: {}, round: 1, status: 'active', log: [], events: [] };
     makeOrder(battle); endIfNeeded(battle);
     return battle;
   }
@@ -139,7 +149,7 @@
     return true;
   }
   function recover(unit) { const values = derived(unit.stats); unit.hp = values.maxHp; unit.mana = values.maxMana; }
-  const api = { ZONES, ENCOUNTER_CHANCE, SKILL_COST, STAT_KEYS, MAX_SKILL_LEVEL, GEMS, skillBook, upgradeSkill, setGem, derived, createHero, createHelper, createGoblin, createEnemies, changeStat, skills, dangerous, encounterTracker, checkEncounter, startBattle, currentUnit, isProtected, legalTargets, act, recover };
+  const api = { ZONES, ENCOUNTER_CHANCE, SKILL_COST, STAT_KEYS, MAX_SKILL_LEVEL, GEMS, skillBook, upgradeSkill, setGem, subattributes,derived, createHero, createHelper, createGoblin, createEnemies, changeStat, skills, dangerous, encounterTracker, checkEncounter, startBattle, currentUnit, isProtected, legalTargets, act, recover };
   root.IsoCombat = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(globalThis);

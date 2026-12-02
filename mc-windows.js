@@ -18,7 +18,7 @@
   }
   root.MCWindows={layout,placeNew};if(typeof module!=='undefined'&&module.exports)module.exports=root.MCWindows;
   if(typeof document==='undefined')return;
-  const ids=['inventory-panel','attributes-panel','helper-panel','skills-panel','quests-panel','guide-dialog'];
+  const ids=['inventory-panel','attributes-panel','helper-panel','skills-panel','quests-panel','guide-dialog','settings-panel'];
   const panels=ids.map(id=>document.getElementById(id));let z=40,previous=[];
   for(const panel of panels){
     panel.classList.add('game-window');

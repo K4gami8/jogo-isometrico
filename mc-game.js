@@ -2,6 +2,7 @@
   "use strict";
   const { MAP_SIZE, createPlayer, screenToWorld, destination, moveTo } = IsoMovement;
   const rules = IsoCombat;
+  const testConfig=()=>({autoEndCombat:true,endDelay:1,encountersEnabled:true,encounterChance:22,encounterDistance:100,animationDuration:1.2,...globalThis.MCServerConfig?.state});
   const $ = id => document.getElementById(id);
   const canvas = $('game'), ctx = canvas.getContext('2d');
   const hero = rules.createHero(), helper = rules.createHelper(hero), encounters = rules.encounterTracker();
@@ -29,6 +30,7 @@
   let floats = [], clock = 0, executingRound = null;
   let skillsOwner = hero, pendingSkill = null;
   const busy = () => Boolean(animation || queue.length);
+  function attackDuration(){if(reducedMotion)return .2;const actor=animation&&battle?.units.find(u=>u.id===animation.actor);const speed=animation?.magic&&actor&&globalThis.MCServerConfig?.state.advancedCombat?rules.subattributes(actor.stats).castSpeed:0;return testConfig().animationDuration/(1+speed/100);}
   function save() {
     if (battle) return;
     session.save({scene:world.scene.id,position:{...player},visuals:characterVisuals,formation:helperConfig.formation,helperEnabled:helperConfig.enabled,inventory:bag?.snapshot()});
@@ -103,6 +105,7 @@
       $(prefix + '-upgrade').setAttribute('aria-label', 'Melhorar ' + skill.name + ' de ' + skillsOwner.name);
       $(prefix + '-gem').value = skill.gem;
       $(prefix + '-gem').disabled = Boolean(battle);
+      if($(prefix+'-gem2')){$(prefix+'-gem2').value=skill.gem2;$(prefix+'-gem2').disabled=Boolean(battle);}
       $(prefix + '-gem').setAttribute('aria-label', 'Gema de ' + skill.name + ' de ' + skillsOwner.name);
     }
   }
@@ -220,7 +223,7 @@
   }
   $('rest').addEventListener('click', rest);
   for (const id of ['hero', 'helper']) $(id + '-visual').addEventListener('change', () => { characterVisuals[id] = $(id + '-visual').value; });
-  const panelToggles={'attributes-panel':'attributes-toggle','helper-panel':'helper-toggle','skills-panel':'skills-toggle','inventory-panel':'inventory-toggle','quests-panel':'quests-toggle'};
+  const panelToggles={'attributes-panel':'attributes-toggle','helper-panel':'helper-toggle','skills-panel':'skills-toggle','inventory-panel':'inventory-toggle','quests-panel':'quests-toggle','settings-panel':'settings-toggle'};
   let openPanels=[];
   function closePanel(id){$(id).hidden=true;const toggle=panelToggles[id];if(toggle)$(toggle).setAttribute('aria-expanded','false');openPanels=openPanels.filter(p=>p!==id);}
   function closePanels(){for(const id of [...Object.keys(panelToggles),'guide-dialog'])closePanel(id);}
@@ -229,6 +232,8 @@
     if($(panel).hidden){openPanel(panel);target=null;pendingInteraction=null;world.stop();$(close).focus();}
     else{closePanel(panel);$(toggle).focus();}
   }
+  $('settings-toggle').addEventListener('click',()=>togglePanel('settings-panel','settings-toggle','settings-close'));
+  $('settings-close').addEventListener('click',()=>closePanel('settings-panel'));
   $('attributes-toggle').addEventListener('click', () => togglePanel('attributes-panel', 'attributes-toggle', 'attributes-close'));
   $('attributes-close').addEventListener('click', () => { closePanel('attributes-panel'); $('attributes-toggle').focus(); });
   $('helper-toggle').addEventListener('click', () => togglePanel('helper-panel', 'helper-toggle', 'helper-close'));
@@ -244,12 +249,13 @@
   for (const id of ['basic', 'physical', 'skill']) {
     $('book-' + id + '-upgrade').addEventListener('click', () => { if (!battle && rules.upgradeSkill(skillsOwner, id)) resources(); });
     $('book-' + id + '-gem').addEventListener('change', () => { if (!battle) rules.setGem(skillsOwner, id, $('book-' + id + '-gem').value); resources(); });
+    $('book-'+id+'-gem2')?.addEventListener('change',()=>{if(!battle)rules.setGem(skillsOwner,id,$('book-'+id+'-gem2').value,1);resources();});
   }
   $('helper-enabled').addEventListener('change', () => { if (!battle) { helperConfig.enabled = $('helper-enabled').checked; resources(); } });
   for (const formation of ['front', 'back']) $('helper-' + formation).addEventListener('click', () => { if (!battle) { helperConfig.formation = formation; resources(); } });
   const descriptions = [
-    ['Agilidade', 'agility', '1 ponto = 1 velocidade'], ['Força', 'strength', '1 ponto = 3 dano físico'],
-    ['Vitalidade', 'vitality', '1 ponto = 10 vida'], ['Inteligência', 'intelligence', '1 ponto = 3 dano mágico'], ['Sabedoria', 'wisdom', '1 ponto = 10 mana']
+    ['Agilidade', 'agility', '1 ponto = 1 velocidade'], ['Força', 'strength', 'STR · Corpo a corpo, crítico e antirredução'],
+    ['Vitalidade', 'vitality', 'VIT · Vida máxima e defesa física'], ['Inteligência', 'intelligence', 'INT · Magia e dano técnico'], ['Espírito', 'wisdom', 'SPI · Mana, recuperação e conjuração'],['Destreza','dexterity','DEX · Distância e precisão'],['Resistência','endurance','END · Redução de dano']
   ];
   for (const [unit, container] of [[hero, 'attributes-list'], [helper, 'helper-attributes-list']]) {
     for (const [label, key, hint] of descriptions) {
@@ -420,7 +426,7 @@
       }
     }
     const positions = Object.fromEntries(Object.entries(a.positions).map(([id, p]) => [id, { ...p }]));
-    const duration = reducedMotion ? .2 : 1.2, progress = animation ? Math.min(1, animation.elapsed / duration) : 0;
+    const duration = attackDuration(), progress = animation ? Math.min(1, animation.elapsed / duration) : 0;
     const impact = animation && progress >= .5 && progress <= .66;
     if (animation && !reducedMotion) positions[animation.actor] = IsoMovement.attackPosition(a.positions[animation.actor], a.positions[animation.target], progress);
     if (animation && animation.magic && progress >= .43 && progress <= .65) {
@@ -493,14 +499,14 @@
         const interact=pendingInteraction; pendingInteraction=null;world.stop();target=null;
         if(interact.id==='guide')openGuide();else if(interact.id==='portal')travelToNextMap();else startEncounter();
       }
-      if(!battle&&!world.scene.safe&&walking) {
+      if(!battle&&!world.scene.safe&&walking&&testConfig().encountersEnabled) {
         encounterDistance+=Math.hypot(dx,dy);
-        if(encounterDistance>=100){encounterDistance=0;if(Math.random()<.22)startEncounter();}
+        if(encounterDistance>=testConfig().encounterDistance){encounterDistance=0;if(Math.random()<testConfig().encounterChance/100)startEncounter();}
       }
       saveAge+=seconds;if(saveAge>=2&&!battle){saveAge=0;save();}
     } else {
       updateAnimations(seconds);
-      if(battle&&battle.status!=='active'&&!busy()){battleExitAge+=seconds;if(battleExitAge>=1)finishBattle();}
+      if(battle&&battle.status!=='active'&&!busy()&&testConfig().autoEndCombat){battleExitAge+=seconds;if(battleExitAge>=testConfig().endDelay)finishBattle();}
       else battleExitAge=0;
     }
     ctx.clearRect(0, 0, width, height);
@@ -567,7 +573,9 @@
   $('buy-potion').addEventListener('click',()=>{if(battle)return;$('guide-text').textContent=session.buy();resources();});
   $('heal-party').addEventListener('click',()=>{if(battle)return;rules.recover(hero);rules.recover(helper);$('guide-text').textContent='Todo o grupo recuperou vida e mana.';resources();});
   window.addEventListener('pagehide',save);
-  globalThis.MCClient={hero,helper,bag,progress:session.state,canEdit:()=>!battle,refresh:resources,
+  globalThis.MCClient={hero,helper,bag,progress:session.state,canEdit:()=>!battle,refresh:resources,getSkillsOwner:()=>skillsOwner,
+    socketGem(id,slot,gem){if(battle||!bag||![0,1].includes(slot)||!rules.GEMS[gem])return false;const entry=rules.skillBook(skillsOwner)[id];if(!entry)return false;const old=entry[slot===0?'gem':'gem2']||'none';if(!bag.exchangeGem(gem,old))return false;rules.setGem(skillsOwner,id,gem,slot);resources();return true;},
+    applyConfig(patch){if(battle||!globalThis.MCServerConfig)return false;const before=[rules.derived(hero.stats),rules.derived(helper.stats)];const persisted=globalThis.MCServerConfig.update(patch);[hero,helper].forEach((u,i)=>{const v=rules.derived(u.stats);u.hp=Math.max(u.hp>0?1:0,Math.min(v.maxHp,u.hp+v.maxHp-before[i].maxHp));u.mana=Math.max(0,Math.min(v.maxMana,u.mana+v.maxMana-before[i].maxMana));});resources();return persisted;},
     commitInventory(){if(battle||!bag)return;session.state.potions=bag.count('health');resources();},
     useInventoryItem(id){if(battle||!bag||bag.locked)return;const item=bag.items.find(i=>i.id===id);if(item?.type==='health'){showLog([session.potion()]);resources();}}
   };

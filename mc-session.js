@@ -13,9 +13,10 @@
     const values=rules.derived(unit.stats);
     unit.hp=integer(raw.hp,0,values.maxHp,values.maxHp);unit.mana=integer(raw.mana,0,values.maxMana,values.maxMana);
     if(typeof raw.quickCast==='boolean')unit.quickCast=raw.quickCast;
+    unit.manaRegenCarry=typeof raw.manaRegenCarry==='number'&&raw.manaRegenCarry>=0&&raw.manaRegenCarry<1?raw.manaRegenCarry:0;
     for(const id of ['basic','physical','skill']) {
       const skill=raw.skillbook?.[id];if(!skill)continue;
-      unit.skillbook[id]={level:integer(skill.level,1,rules.MAX_SKILL_LEVEL,1),gem:Object.hasOwn(rules.GEMS,skill.gem)?skill.gem:'none'};
+      unit.skillbook[id]={level:integer(skill.level,1,rules.MAX_SKILL_LEVEL,1),gem:Object.hasOwn(rules.GEMS,skill.gem)?skill.gem:'none',gem2:Object.hasOwn(rules.GEMS,skill.gem2)?skill.gem2:'none'};
     }
   }
   function create(storage,rules,hero,helper) {

@@ -125,3 +125,51 @@
 .mc-client #inventory-panel.game-window .window-header{height:120px!important;min-height:120px!important;align-items:flex-start!important;padding-top:8px!important;background:url('assets/ui/author/stash-header.png') center 3px/auto 112px no-repeat,linear-gradient(#101715,#080e0f)!important;}
 .mc-client #inventory-panel.game-window .window-header h2{top:63px;max-width:50%;font-size:16px!important;line-height:22px!important;border:0;background:none;box-shadow:none;color:#f1d698!important;text-shadow:0 2px 2px #000;letter-spacing:1.5px!important;padding:0;}
 .mc-client #inventory-panel.game-window .window-content{max-height:calc(var(--window-max-height,650px) - 124px);}
+
+/* Compact medieval storehouse plaque, equipment rack and editable test settings. */
+.mc-client #inventory-panel.game-window .window-header{height:58px!important;min-height:58px!important;align-items:flex-start!important;background:transparent!important;border-bottom:0!important;box-shadow:none!important;}
+.mc-client #inventory-panel.game-window .window-header::before{display:none;}
+.mc-client #inventory-panel.game-window .window-header h2{top:15px;max-width:60%;padding:3px 27px;background:repeating-linear-gradient(0deg,#4b301e33 0,#4b301e33 1px,transparent 2px,transparent 5px),linear-gradient(#82623b,#533b24 50%,#6e4d2c)!important;border:1px solid #b29a62!important;border-radius:2px;box-shadow:inset 0 0 0 2px #302517,inset 0 1px #e3c48a88,0 3px 5px #0008!important;color:#edd8a7!important;letter-spacing:1px!important;font:700 17px/23px Georgia,serif!important;}
+.mc-client #inventory-panel.game-window .window-content{max-height:calc(var(--window-max-height,650px) - 62px);}
+.mc-client #attributes-panel.game-window .character-paper{display:block;padding:10px;background:linear-gradient(#0b2822,#102f27);}
+.mc-client #attributes-panel.game-window .skin-gear{display:grid;grid-template-columns:repeat(6,minmax(var(--item-slot-size),1fr));gap:9px;justify-items:center;}
+.mc-client #attributes-panel.game-window .skin-gear .equipment-slot{position:relative!important;inset:auto!important;grid-column:auto!important;grid-row:auto!important;font:9px/1.15 Georgia,serif;}
+.mc-client .game-window .skin-legacy{display:none!important;}
+.settings-tabs,.settings-actions{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 12px;}
+.settings-tabs button,.settings-actions button,.settings-transfer button,.socket-picker button{padding:8px 10px;border:1px solid #a68b53;border-radius:4px;background:linear-gradient(#4a6143,#213c2d);color:#f1dfb2;cursor:pointer;font:12px Georgia,serif;}
+.settings-tabs button[aria-pressed=true]{background:linear-gradient(#a58b50,#62522e);}
+.settings-local-note{padding:9px;border:1px solid #997e4644;background:#082b23;color:#cad6bd!important;}
+.settings-rules fieldset{border:1px solid #a68f5755;border-radius:4px;padding:8px;margin:10px 0;}
+.settings-rules legend,.settings-formulas summary,.settings-transfer summary{font:700 14px Georgia,serif;color:#e5d09c;cursor:pointer;}
+.settings-rule{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #95b69d18;font:12px/1.4 'Segoe UI',sans-serif;color:#d6dfc8;}
+.settings-rule input[type=number]{box-sizing:border-box;width:78px;flex:0 0 78px;padding:5px;background:#092d25;border:1px solid #9b8954;color:#f1dfb2;border-radius:3px;font:12px 'Segoe UI',sans-serif;}
+.settings-rule input[type=checkbox]{accent-color:#b89c58;width:18px;height:18px;}
+.settings-status,.socket-status{color:#e4ce96!important;font-size:12px!important;min-height:20px;}
+.settings-formulas,.settings-transfer{margin:12px 0;padding:10px;border:1px solid #a28b5255;background:#06251e55;border-radius:5px;}
+.settings-transfer textarea{display:block;box-sizing:border-box;width:100%;margin:10px 0;padding:8px;resize:vertical;background:#061e1a;border:1px solid #897c4e;color:#e7d8b7;font:11px monospace;}
+.settings-appearance .visual-option{position:static!important;display:grid!important;margin:14px 0;gap:7px;color:#e8d7a6;font-size:12px!important;}
+.settings-appearance select{width:100%;padding:9px!important;background:#0b3028!important;border:1px solid #aa935e!important;color:#eaddba!important;}
+.subattributes{border-top:1px solid #a88e5555;padding-top:10px;}
+.subattribute-group{margin:7px 0;background:#082a23;border:1px solid #9a865344;border-radius:4px;padding:8px;}
+.subattribute-group summary{font:700 12px Georgia,serif;color:#e2cb91;cursor:pointer;}
+.subattribute-group dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;margin:8px 0 0;}
+.subattribute-group dt,.subattribute-group dd{font:11px/1.4 'Segoe UI',sans-serif!important;margin:0!important;}
+.subattribute-group dt{color:#b9ccb8;}.subattribute-group dd{color:#f0dca2;text-align:right;}
+.mc-client #skills-panel.game-window .skill-card{position:relative;padding:12px!important;border:1px solid #9a8253;border-radius:6px 2px 6px 2px;background:linear-gradient(130deg,#1a4134,#092a23);box-shadow:inset 0 0 0 2px #071c1777;margin:12px 0;}
+.skill-card .skill-card-heading{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:10px;align-items:center;}
+.skill-card .skill-card-heading h3{font:700 14px Georgia,serif;color:#ecd9a4;}
+.skill-card .skill-art{display:block;width:58px;height:58px;border:1px solid #c2a163;box-sizing:border-box;background-image:url('assets/ui/author/skill-atlas.png');background-size:300% 100%;background-repeat:no-repeat;box-shadow:0 2px 5px #0008;}
+.skill-art-0{background-position:0 0;}.skill-art-1{background-position:50% 0;}.skill-art-2{background-position:100% 0;}
+.skill-card>button{padding:7px 11px;border:1px solid #a98c53;background:linear-gradient(#8b7545,#55472b);color:#f5dfae;border-radius:3px;cursor:pointer;}
+.skill-card label[hidden]{display:none!important;}
+.skill-sockets{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px;padding-top:10px;border-top:1px solid #a58d5544;}
+.gem-socket{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid #8e8051;background:#071e1c;color:#c7d1bb;border-radius:4px;text-align:left;cursor:pointer;font:11px Georgia,serif;}
+.socket-gem{display:block;position:relative;width:27px;height:27px;flex:0 0 27px;border:1px solid #6f745c;background:#071313;box-shadow:inset 0 0 0 2px #101f18;}
+.socket-gem:not(.gem-none)::before{content:'';position:absolute;inset:5px;transform:rotate(45deg);border:1px solid #ffe8af;box-shadow:inset 2px 2px 3px #fff8,1px 1px 5px #0008;}
+.gem-ruby::before{background:#c53851;}.gem-sapphire::before{background:#397bd0;}.gem-emerald::before{background:#36aa79;}
+.socket-picker{position:absolute;inset:70px 12px auto;z-index:12;padding:16px;background:#0b2d25;border:2px solid #b59a61;box-shadow:0 10px 35px #000b;border-radius:7px;max-height:calc(var(--window-max-height,650px) - 110px);overflow:auto;}
+.socket-picker[hidden]{display:none!important;}.socket-picker button{display:block;width:100%;margin:7px 0;text-align:left;}
+.mc-client #skills-panel.game-window .skill-card-heading>span:last-child{font-size:10px;color:#c9c7a4;}
+.bag-item.item-ruby,.bag-item.item-sapphire,.bag-item.item-emerald{position:relative;display:block!important;width:27px;height:27px;margin:6px auto;background-image:none!important;transform:rotate(45deg);border:2px solid #d3c387;box-shadow:inset 4px 4px 5px #ffffff88,inset -4px -4px 5px #0009;}
+.bag-item.item-ruby{background-color:#c53851!important;}.bag-item.item-sapphire{background-color:#397bd0!important;}.bag-item.item-emerald{background-color:#36aa79!important;}
+@media(max-width:600px){.mc-client #attributes-panel.game-window .skin-gear{gap:5px;}.skill-card .skill-card-heading{grid-template-columns:48px minmax(0,1fr);}.skill-card .skill-art{width:48px;height:48px;}.skill-card .skill-card-heading>span:last-child{grid-column:2;}.settings-rule{font-size:11px;}}
