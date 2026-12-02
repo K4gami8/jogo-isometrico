@@ -36,8 +36,8 @@ test('modern client walks to original NPC, accepts a quest, plans both actions b
   $('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);
   assert.match($('turn-status').textContent,/Escolha: Aventureiro/);assert.equal($('hero-health').value,120);
   $('physical-attack').events.click();assert.match($('turn-status').textContent,/Ajudante/);assert.equal($('battle-enemy-health').value,60);
-  for(let i=0;i<12 && $('battle-continue').hidden;i++){if(!$('skill-attack').disabled)$('skill-attack').events.click();a.tick(125);}
-  assert.equal($('battle-continue').hidden,false);$('battle-continue').events.click();assert.equal(a.saved().progress.gold,50);assert.equal(a.saved().progress.kills,2);
+  for(let i=0;i<1600 && $('battle-continue').hidden;i++){if(!$('skill-attack').disabled)$('skill-attack').events.click();a.tick();}
+  assert.equal($('battle-continue').hidden,false);a.tick(16);assert.equal($('battle-continue').hidden,false);a.tick(8);assert.equal($('battle-actions').hidden,true);assert.equal(a.saved().progress.gold,50);assert.equal(a.saved().progress.kills,2);$('battle-continue').events.click();assert.equal(a.saved().progress.gold,50);
 });
 test('direct NPC target walks from far away, reopens nearby without a path and hides in combat',()=>{
   const a=boot(),$=a.$;a.tick();assert.equal($('guide-target').hidden,false);

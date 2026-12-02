@@ -101,3 +101,27 @@
 .mc-client .game-window .mc-original-tabs button{border:1px solid #a68f56;background:linear-gradient(#2b5946,#133a2d);color:#e4d4a2;font-family:Georgia,serif;border-radius:5px 5px 1px 1px;}
 .mc-client .game-window .mc-original-tabs button[aria-selected=true]{background:linear-gradient(#a18a4e,#65542e);color:#fff0c5;}
 @media(max-width:600px){.mc-client .game-window .window-header h2{font-size:18px!important;letter-spacing:.5px!important;}.mc-client .game-window .window-header h2::before,.mc-client .game-window .window-header h2::after{margin:0 4px;font-size:10px;}.mc-client .game-window .character-paper{padding:7px 4px;grid-template-columns:70px minmax(80px,1fr) 70px;}.mc-client .game-window .skin-gear button{font-size:10px;}}
+
+/* Stash reference: compact square cells, dark metal, engraved antique gold. */
+.mc-client .game-window{--item-slot-size:48px;}
+.mc-client #inventory-panel.game-window{border-color:#9e8150!important;border-radius:4px!important;background:radial-gradient(ellipse at 50% 0%,#34403b44,transparent 55%),linear-gradient(120deg,#101715,#070c0d 65%,#161b17)!important;box-shadow:0 12px 35px #000b,inset 0 0 0 3px #302b20,inset 0 0 0 5px #a1884d55!important;}
+.mc-client #inventory-panel.game-window::after{background:#101512;color:#d9b76c;}
+.mc-client #inventory-panel.game-window .window-header{height:78px!important;min-height:78px!important;background:radial-gradient(ellipse at top,#5a4c2d66,transparent 75%),linear-gradient(#151c19,#0c1312)!important;border-bottom:2px solid #987943!important;}
+.mc-client #inventory-panel.game-window .window-header h2{top:35px;font-size:18px!important;letter-spacing:2px!important;background:linear-gradient(#b59959,#88703b);border:1px solid #e0c483;box-shadow:inset 0 0 0 2px #584725,0 3px 8px #0008;padding:3px 20px;color:#17180f!important;text-shadow:0 1px #ead39c77;z-index:1;}
+.mc-client #inventory-panel.game-window .window-header h2::before,.mc-client #inventory-panel.game-window .window-header h2::after{display:none;}
+.mc-client #inventory-panel.game-window .window-content{max-height:calc(var(--window-max-height,650px) - 82px);background:repeating-linear-gradient(110deg,#fff0 0,#fff0 5px,#e7d39204 6px);gap:8px;}
+.mc-client #inventory-panel.game-window .skin-bag-tabs button{height:25px;border-radius:3px 3px 0 0;font-size:11px;}
+.mc-client #inventory-panel.game-window .skin-bag-grid{grid-template-columns:repeat(7,var(--item-slot-size));grid-template-rows:repeat(6,var(--item-slot-size));gap:4px;width:max-content!important;justify-self:center;padding:4px!important;border:1px solid #79653f;background:#070c0e;box-shadow:inset 0 0 0 2px #302b1d,0 0 0 1px #050a09;}
+.mc-client #inventory-panel.game-window .skin-slot,.mc-client #attributes-panel.game-window .equipment-slot{box-sizing:border-box;width:var(--item-slot-size)!important;height:var(--item-slot-size)!important;min-width:var(--item-slot-size)!important;min-height:var(--item-slot-size)!important;border:1px solid #6b6545!important;border-radius:0!important;padding:2px!important;background:radial-gradient(ellipse at center,#182831,#080f14 75%)!important;box-shadow:inset 1px 1px #010507,inset -1px -1px #b5a16a22;}
+.mc-client #inventory-panel.game-window .skin-slot.has-item{border-color:#ac985e!important;background:radial-gradient(ellipse at center,#233944,#0b151b 80%)!important;}
+.mc-client #inventory-panel.game-window .skin-bag-details{background:#0a1515;border-color:#8e795044;border-radius:2px;}
+.mc-client #inventory-panel.game-window .skin-wallet span{background:#0a1011;border-color:#8a74434d;}
+.mc-client #attributes-panel.game-window .character-paper{grid-template-columns:var(--item-slot-size) minmax(90px,1fr) var(--item-slot-size);grid-template-rows:repeat(5,var(--item-slot-size));gap:6px 10px;}
+.mc-client #attributes-panel.game-window .equipment-slot{font:9px/1.2 Georgia,serif;color:#e8d4a5;white-space:normal;overflow-wrap:anywhere;}
+.mc-client #attributes-panel.game-window .character-paper-preview{grid-row:1/span 5;}
+.mc-client #attributes-panel.game-window .character-resources{display:none!important;}
+@media(max-width:759px){.mc-client .game-window{--item-slot-size:42px;}}
+
+.mc-client #inventory-panel.game-window .window-header{height:120px!important;min-height:120px!important;align-items:flex-start!important;padding-top:8px!important;background:url('assets/ui/author/stash-header.png') center 3px/auto 112px no-repeat,linear-gradient(#101715,#080e0f)!important;}
+.mc-client #inventory-panel.game-window .window-header h2{top:63px;max-width:50%;font-size:16px!important;line-height:22px!important;border:0;background:none;box-shadow:none;color:#f1d698!important;text-shadow:0 2px 2px #000;letter-spacing:1.5px!important;padding:0;}
+.mc-client #inventory-panel.game-window .window-content{max-height:calc(var(--window-max-height,650px) - 124px);}

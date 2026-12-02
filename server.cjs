@@ -6,6 +6,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=
 const allowed = new Set(['index.html', 'style.css', 'game.js', 'movement.js', 'combat.js', 'sprites.js', 'sw.js', 'icon.svg', 'manifest.webmanifest', 'assets/mc-test/manifest.js', 'assets/mc-test/male.png', 'assets/mc-test/female.png', 'assets/mc-test/male.json', 'assets/mc-test/female.json']);
 for (const file of ['mc-windows.js','mc-windows.css','mc-redesign.js','mc-redesign.css','mc-inventory.js','mc-skin-ui.js','mc-skin-ui.css','assets/ui/menu.png','assets/ui/bag.png','assets/ui/character.png','mc-original-ui.js','mc-original-ui.css','mc.html','mc.css','mc-world.js','mc-session.js','mc-game.js','assets/mc-world/scenes.js','assets/mc-world/sprites.js','assets/mc-world/village.jpg','assets/mc-world/outskirts.jpg','assets/mc-test/mushroom.png','assets/mc-test/guide.png']) allowed.add(file);
 for(const name of ['quests','bag','return','helper','skills','character'])allowed.add('assets/ui/author/'+name+'.png');
+allowed.add('assets/ui/author/stash-header.png');
 http.createServer((req, res) => {
   const file = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
   if (!allowed.has(file)) { res.writeHead(404); res.end('Not found'); return; }
@@ -13,4 +14,4 @@ http.createServer((req, res) => {
     res.writeHead(error ? 404 : 200, { 'Content-Type': types[path.extname(file)], 'Cache-Control': 'no-cache' });
     res.end(error ? 'Not found' : data);
   });
-}).listen(8000, '127.0.0.1', () => console.log('Projeto Alpha: http://localhost:8000'));
+}).listen(Number(process.env.PORT)||8000, '127.0.0.1', () => console.log('Projeto Alpha iniciado.'));

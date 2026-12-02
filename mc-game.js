@@ -24,6 +24,7 @@
   if (typeof session.raw?.helperEnabled === 'boolean') helperConfig.enabled = session.raw.helperEnabled;
   let encounterDistance = 0, saveAge = 0, pendingInteraction = null;
   let width = 0, height = 0, tileWidth = 64, tileHeight = 32, previousTime = null;
+  let battleExitAge=0;
   let battle = null, animation = null, queue = [], visualHp = { hero: hero.hp, enemy: 60 };
   let floats = [], clock = 0, executingRound = null;
   let skillsOwner = hero, pendingSkill = null;
@@ -153,6 +154,7 @@
   }
   function animateEvents() { queue.push(...battle.events.splice(0)); startNextAnimation(); }
   function startEncounter() {
+    battleExitAge=0;
     save(); world.stop(); pendingInteraction=null;
     target = null; marker = null; floats = []; pendingSkill = null;
     const enemies = rules.createEnemies();
@@ -194,7 +196,7 @@
   $('physical-attack').addEventListener('click', () => chooseSkill('physical'));
   $('skill-attack').addEventListener('click', () => chooseSkill('skill'));
   $('cancel-target').addEventListener('click', () => { pendingSkill = null; renderBattle(); });
-  $('battle-continue').addEventListener('click', () => {
+  function finishBattle() {
     if (!battle || busy() || battle.status === 'active') return;
     const defeated = battle.status === 'defeat' || hero.hp <= 0;
     const reward=defeated?'Seu grupo se recuperou na vila.':session.victory();
@@ -207,8 +209,9 @@
     $('scene-name').textContent = 'Campos de Alpha'; $('log-heading').textContent = 'MUNDO'; $('rest').disabled = false;
     encounterDistance=0;
     showLog([reward, 'Converse com o Guia na vila para descansar e receber missões.']);
-    resources(); canvas.focus();
-  });
+    battleExitAge=0;resources(); canvas.focus();
+  }
+  $('battle-continue').addEventListener('click',finishBattle);
   function rest() {
     if (battle) return;
     target = null; marker = null; pendingInteraction=null; world.stop(); player = world.switchScene('village'); camera = { ...player };
@@ -495,7 +498,11 @@
         if(encounterDistance>=100){encounterDistance=0;if(Math.random()<.22)startEncounter();}
       }
       saveAge+=seconds;if(saveAge>=2&&!battle){saveAge=0;save();}
-    } else updateAnimations(seconds);
+    } else {
+      updateAnimations(seconds);
+      if(battle&&battle.status!=='active'&&!busy()){battleExitAge+=seconds;if(battleExitAge>=1)finishBattle();}
+      else battleExitAge=0;
+    }
     ctx.clearRect(0, 0, width, height);
     if (battle) drawArena(); else drawWorld();
     requestAnimationFrame(frame);

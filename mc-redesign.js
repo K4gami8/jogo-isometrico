@@ -19,12 +19,12 @@
   const vitality=node('div','character-resources');vitality.append(node('span','resource-label','VIDA / MANA'),vitals);
   const statSection=node('section','character-stat-section');statSection.append(node('h3','','Atributos'),node('p','section-help','Ajustes livres durante os testes'),stats);
   const derivedSection=node('section','character-derived-section');derivedSection.append(node('h3','','Combate'),derived);
-  body.append(paper,vitality,statSection,derivedSection,notice);
-  const preserved=node('div','skin-legacy');
+  vitality.hidden=true;body.append(paper,statSection,derivedSection,notice);
+  const preserved=node('div','skin-legacy');preserved.append(vitality);
   for(const child of [...character.children])if(child!==header)preserved.append(child);
   character.replaceChildren(header,body,preserved);
   const labels=['Capacete','Peitoral','Cinto','Calças','Acessório','Colar','Ombreira','Anel','Calçado','Ferramenta'];
-  [...gear.children].forEach((b,i)=>{b.textContent=labels[i];b.style.left='';b.style.top='';});
+  [...gear.children].forEach((b,i)=>{b.textContent=labels[i];b.classList.add('equipment-slot');b.setAttribute('aria-label',labels[i]+' — espaço de equipamento');b.style.left='';b.style.top='';});
   const heroPortrait=document.querySelector('.hero-hud .portrait');heroPortrait.replaceChildren();heroPortrait.classList.add('redesign-portrait');
   function portraitCanvas(parent,label){const c=node('canvas','hud-portrait-canvas');c.width=80;c.height=80;c.setAttribute('aria-label',label);parent.append(c);return c;}
   const heroCanvas=portraitCanvas(heroPortrait,'Retrato do Aventureiro'),helperHud=$('helper-hud'),helperPortrait=node('div','redesign-portrait helper-portrait'),helperCanvas=portraitCanvas(helperPortrait,'Retrato do ajudante');helperHud.prepend(helperPortrait);
