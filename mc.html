@@ -75,11 +75,12 @@
     <button id="battle-continue" hidden>Continuar explorando →</button>
   </nav>
   <nav class="bottom-menu panel" aria-label="Menu do personagem">
-    <button id="inventory-toggle" aria-controls="inventory-panel"><span>▣</span><b>Bolsa</b></button>
+    <button id="quests-toggle" aria-expanded="false" aria-controls="quests-panel"><span>▤</span><b>Missões</b></button>
+    <button id="inventory-toggle" aria-expanded="false" aria-controls="inventory-panel"><span>▣</span><b>Bolsa</b></button>
     <button id="rest" title="Recuperar vida e mana no centro"><span>⌂</span><b>Descansar</b></button>
     <button id="helper-toggle" aria-expanded="false" aria-controls="helper-panel"><span>♧</span><b>Ajudante</b></button>
     <button id="skills-toggle" aria-expanded="false" aria-controls="skills-panel"><span>✧</span><b>Habilidades</b></button>
-    <button id="attributes-toggle" aria-expanded="false" aria-controls="attributes-panel"><span>☷</span><b>Atributos</b></button>
+    <button id="attributes-toggle" aria-expanded="false" aria-controls="attributes-panel"><span>☷</span><b>Personagem</b></button>
   </nav>
   <section id="attributes-panel" class="attributes-panel panel" aria-label="Atributos do personagem" hidden>
     <div class="panel-title"><h2>Atributos</h2><button id="attributes-close" aria-label="Fechar atributos">×</button></div>
@@ -90,7 +91,7 @@
   <section id="helper-panel" class="attributes-panel panel" aria-label="Configuração do ajudante" hidden>
     <div class="panel-title"><h2>Ajudante</h2><button id="helper-close" aria-label="Fechar ajudante">×</button></div>
     <p id="helper-summary"></p>
-    <label class="visual-option">Visual do ajudante<select id="helper-visual"><option value="female">MC · Feminino</option><option value="male">MC · Masculino</option><option value="rectangle">Retângulo de teste</option></select></label>
+    <label class="visual-option">Visual do ajudante<select id="helper-visual"><option value="mushroom">MC · Cogumelo rosa</option><option value="female">MC · Feminino</option><option value="male">MC · Masculino</option><option value="rectangle">Retângulo de teste</option></select></label>
     <label class="helper-enabled"><input id="helper-enabled" type="checkbox" checked /> Levar ajudante à batalha</label>
     <div class="formation-controls" role="group" aria-label="Formação do ajudante"><button id="helper-front" aria-pressed="true">À frente</button><button id="helper-back" aria-pressed="false">Atrás</button></div>
     <p class="formation-hint" id="formation-hint"></p>
@@ -108,7 +109,14 @@
 <article class="skill-card"><div class="skill-card-heading"><h3 id="book-skill-name"></h3><span id="book-skill-level"></span></div><p id="book-skill-stats"></p><button id="book-skill-upgrade">Subir nível +</button><label>Gema<select id="book-skill-gem" aria-label="Gema da habilidade skill"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select></label></article></div>
 <p id="skills-lock-note"></p>
 </section>
-  <p class="world-hint" id="world-hint">Clique para explorar <span>·</span> Setas verdes marcam seu destino</p>
+  <section id="quests-panel" class="attributes-panel panel" aria-label="Diário de missões" hidden>
+<div class="panel-title"><h2>Missões</h2><button id="quests-close" aria-label="Fechar missões">×</button></div>
+<div class="journal-card"><small>EXPEDIÇÃO INICIAL</small><h3>Primeira expedição</h3><p id="journal-status"></p><p>Encontre o Guia na vila, derrote três cogumelos nos arredores e retorne para entregar a missão.</p><p>Recompensa: 60 moedas · 60 EXP · 2 poções</p><button id="journal-guide">Encontrar o Guia</button></div>
+</section>
+<p class="world-hint" id="world-hint">Clique para explorar <span>·</span> Setas verdes marcam seu destino</p>
 </main>
 </body>
 </html>
+
+
+

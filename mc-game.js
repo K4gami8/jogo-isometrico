@@ -18,7 +18,7 @@
     const c = MCWorld.nearest(world.scene.collision, session.raw.position, 4);
     if (c) player = { x: (c.x+.5)*20, y: (c.y+.5)*20 };
   }
-  if (session.raw?.visuals) for (const id of ['hero','helper']) if (['male','female','rectangle'].includes(session.raw.visuals[id])) characterVisuals[id] = session.raw.visuals[id];
+  if (session.raw?.visuals) for (const id of ['hero','helper']) if ((id==='helper'?['male','female','mushroom','rectangle']:['male','female','rectangle']).includes(session.raw.visuals[id])) characterVisuals[id] = session.raw.visuals[id];
   if (session.raw?.formation === 'back') helperConfig.formation = 'back';
   if (typeof session.raw?.helperEnabled === 'boolean') helperConfig.enabled = session.raw.helperEnabled;
   let encounterDistance = 0, saveAge = 0, pendingInteraction = null;
@@ -37,6 +37,7 @@
     $('campaign-level').textContent=String(p.level).padStart(2,'0');
     $('campaign-wallet').textContent=p.gold+' moedas · '+p.xp+'/'+p.level*60+' EXP';
     $('quest-summary').textContent=({available:'Converse com o Guia para começar.',active:'Cogumelos: '+p.kills+'/3 · Explore os arredores.',ready:'Volte ao Guia para receber sua recompensa.',done:'Missão concluída. Continue explorando.'})[p.quest];
+    $('journal-status').textContent=$('quest-summary').textContent;
     $('inventory-summary').textContent=p.potions+' poções · '+p.gold+' moedas';
     $('quest-action').textContent=p.quest==='ready'?'Receber recompensa':p.quest==='available'?'Aceitar missão':'Ver missão';
     $('travel').textContent=world.scene.safe?'Explorar arredores':'Voltar à vila';
@@ -213,7 +214,7 @@
   $('rest').addEventListener('click', rest);
   for (const id of ['hero', 'helper']) $(id + '-visual').addEventListener('change', () => { characterVisuals[id] = $(id + '-visual').value; });
   function closePanels() {
-    for (const [panel, toggle] of [['attributes-panel', 'attributes-toggle'], ['helper-panel', 'helper-toggle'], ['skills-panel', 'skills-toggle']]) { $(panel).hidden = true; $(toggle).setAttribute('aria-expanded', 'false'); }
+    for (const [panel, toggle] of [['attributes-panel', 'attributes-toggle'], ['helper-panel', 'helper-toggle'], ['skills-panel', 'skills-toggle'], ['inventory-panel','inventory-toggle'], ['quests-panel','quests-toggle']]) { $(panel).hidden = true; $(toggle).setAttribute('aria-expanded', 'false'); }
     for(const id of ['inventory-panel','guide-dialog'])$(id).hidden=true;
   }
   function togglePanel(panel, toggle, close) {
@@ -531,7 +532,10 @@
     if(!world.scene.safe){showLog(['O Guia está na vila. Use Voltar à vila.']);return;}
     interactWith(sceneActors()[0]);
   });
-  $('inventory-toggle').addEventListener('click',()=>{const open=$('inventory-panel').hidden;closePanels();$('inventory-panel').hidden=!open;world.stop();target=null;pendingInteraction=null;});
+  $('inventory-toggle').addEventListener('click',()=>togglePanel('inventory-panel','inventory-toggle','inventory-close'));
+  $('quests-toggle').addEventListener('click',()=>togglePanel('quests-panel','quests-toggle','quests-close'));
+  $('quests-close').addEventListener('click',closePanels);
+  $('journal-guide').addEventListener('click',()=>{if(battle)return;if(!world.scene.safe)$('travel').click();$('talk-guide').click();});
   $('inventory-close').addEventListener('click',closePanels);
   $('guide-close').addEventListener('click',closePanels);
   $('quest-action').addEventListener('click',()=>{if(battle)return;$('guide-text').textContent=session.quest();resources();});
@@ -551,3 +555,8 @@
     navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Modo offline indisponível:', error));
   }
 })();
+
+
+
+
+

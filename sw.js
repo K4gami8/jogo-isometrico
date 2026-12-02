@@ -1,4 +1,4 @@
-const CACHE = "projeto-alpha-v7.2";
+const CACHE = "projeto-alpha-v7.3";
 const ASSETS = ["./", "./index.html", "./style.css", "./movement.js", "./combat.js", "./sprites.js", "./assets/mc-test/manifest.js", "./assets/mc-test/male.png", "./assets/mc-test/female.png", "./game.js", "./manifest.webmanifest", "./icon.svg"];
 ASSETS.push('./mc.html','./mc.css','./mc-world.js','./mc-session.js','./mc-game.js','./assets/mc-world/scenes.js','./assets/mc-world/sprites.js','./assets/mc-world/village.jpg','./assets/mc-world/outskirts.jpg','./assets/mc-test/mushroom.png','./assets/mc-test/guide.png');
 self.addEventListener("install", event => {
@@ -11,3 +11,4 @@ self.addEventListener("fetch", event => {
   if (event.request.method !== "GET" || new URL(event.request.url).origin !== self.location.origin) return;
   event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request)));
 });
+
