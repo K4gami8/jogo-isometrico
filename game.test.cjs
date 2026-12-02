@@ -60,9 +60,9 @@ test('aba de habilidades separa melhorias e gemas entre os dois personagens',()=
   const app=boot(),$=app.element;
   $('skills-toggle').events.click();assert.equal($('skills-panel').hidden,false);
   $('book-physical-upgrade').events.click();assert.match($('book-physical-level').textContent,/Nv. 2/);
-  $('book-physical-gem').value='ruby';$('book-physical-gem').events.change();assert.match($('book-physical-stats').textContent,/34 dano/);
+  $('book-physical-gem').value='ruby';$('book-physical-gem').events.change();assert.match($('book-physical-stats').textContent,/42 dano/);
   $('skills-helper').events.click();assert.match($('book-physical-level').textContent,/Nv. 1/);assert.equal($('book-physical-gem').value,'none');
-  $('book-skill-gem').value='sapphire';$('book-skill-gem').events.change();assert.match($('book-skill-stats').textContent,/9 mana/);
+  $('book-skill-gem').value='sapphire';$('book-skill-gem').events.change();assert.match($('book-skill-stats').textContent,/12 mana/);
   app.encounter();assert.equal($('book-skill-gem').disabled,true);assert.equal($('book-physical-upgrade').disabled,true);
 });
 test('disparo manual seleciona sem agir, cancela e confirma no alvo para ambos',()=>{

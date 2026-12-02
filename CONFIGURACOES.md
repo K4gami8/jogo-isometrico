@@ -14,10 +14,25 @@ Abra a engrenagem da barra superior. As regras são locais ao navegador: não ex
 
 ## Gemas
 
-Cada habilidade de cada personagem possui dois encaixes independentes. Encaixar consome um item da mochila; remover devolve o item. A troca é cancelada se faltar a nova gema ou espaço para devolver a antiga. Gemas iguais multiplicam seus efeitos (dois rubis: 1,2 × 1,2 = 1,44). Modificações ficam bloqueadas durante o combate.
+Cada habilidade de cada personagem possui dois encaixes independentes. Encaixar transfere um item da mochila para o encaixe; remover devolve o item. A troca é cancelada se faltar a nova gema ou espaço para devolver a antiga. Gemas iguais multiplicam seus efeitos (dois rubis: 1,5 × 1,5 = 2,25). Modificações ficam bloqueadas durante o combate.
 
 ## Atributos
 
 Agilidade mantém a prioridade na rodada. Espírito usa a chave interna legada `wisdom` para preservar os saves antigos. Destreza e Resistência recebem valores iniciais nos saves que ainda não possuem esses atributos. Os subatributos são recalculados quando atributos ou fórmulas mudam. Recuperações fracionárias de mana acumulam o restante para a rodada seguinte.
 
 Dano à distância e dano técnico estão calculados para futuras habilidades. Os ataques atuais usam corpo a corpo ou magia. Regra de proteção da linha de frente continua aplicada antes de acerto, crítico e defesa.
+
+## Formação e gemas · revisão 8.6
+
+A configuração **Inimigos por encontro** permite testar de 1 a 10 unidades. As cinco primeiras ocupam a frente; as próximas cinco ficam atrás nas mesmas colunas. Apenas a frente viva da mesma coluna protege a retaguarda. Safira respeita essa proteção e escolhe um alvo vivo lateral adjacente na mesma fileira.
+
+O ataque básico é feito ao clicar no inimigo quando não há uma habilidade manual selecionada. Ele não ocupa a barra nem um cartão no grimório. Gemas antigas do ataque básico são devolvidas à mochila quando houver espaço e ela estiver desbloqueada.
+
+Arraste uma gema da mochila para um dos dois encaixes da habilidade. O item é transferido para o encaixe, permanece lá entre usos e pode ser retirado por clique no encaixe. O uso da habilidade não gasta gemas adicionais.
+
+- Rubi: dano × 1,5. Dois rubis multiplicam os bônus (× 2,25).
+- Safira: uma unidade lateral adicional, sem ignorar proteção. Duas safiras não acrescentam um segundo alvo lateral.
+- Esmeralda: repete a ativação a 50% do dano, sem cobrar mana de novo. Duas esmeraldas não geram repetições extras. Se o alvo cair, a repetição escolhe outro alvo permitido.
+- Safira + Esmeralda: a segunda ativação também pode atingir um alvo lateral, com metade do dano.
+
+As recompensas monetárias permanecem por encontro; o progresso da missão usa a quantidade de inimigos do encontro.

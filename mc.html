@@ -2,27 +2,27 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="mc-client-version" content="8.5.0" />
+  <meta name="mc-client-version" content="8.6.0" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>MC Moderno — cliente de teste</title>
   <meta name="theme-color" content="#192b25" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css?v=8.5.0" />
-  <link rel="stylesheet" href="mc.css?v=8.5.0" /><link rel="stylesheet" href="mc-original-ui.css?v=8.5.0" /><link rel="stylesheet" href="mc-skin-ui.css?v=8.5.0" /><link rel="stylesheet" href="mc-redesign.css?v=8.5.0" />
-  <script src="movement.js?v=8.5.0" defer></script>
-  <script src="mc-config.js?v=8.5.0" defer></script>
-  <script src="combat.js?v=8.5.0" defer></script>
-  <script src="assets/mc-test/manifest.js?v=8.5.0" defer></script>
-  <script src="assets/mc-world/sprites.js?v=8.5.0" defer></script>
-  <script src="assets/mc-world/scenes.js?v=8.5.0" defer></script>
-  <script src="sprites.js?v=8.5.0" defer></script>
-  <script src="mc-world.js?v=8.5.0" defer></script>
-  <script src="mc-session.js?v=8.5.0" defer></script><script src="mc-inventory.js?v=8.5.0" defer></script>
-  <script src="mc-game.js?v=8.5.0" defer></script><script src="mc-original-ui.js?v=8.5.0" defer></script><script src="mc-skin-ui.js?v=8.5.0" defer></script><script src="mc-redesign.js?v=8.5.0" defer></script>
-  <script src="mc-modern-ui.js?v=8.5.0" defer></script>
-  <link rel="stylesheet" href="mc-windows.css?v=8.5.0" />
-  <script src="mc-windows.js?v=8.5.0" defer></script>
+  <link rel="stylesheet" href="style.css?v=8.6.0" />
+  <link rel="stylesheet" href="mc.css?v=8.6.0" /><link rel="stylesheet" href="mc-original-ui.css?v=8.6.0" /><link rel="stylesheet" href="mc-skin-ui.css?v=8.6.0" /><link rel="stylesheet" href="mc-redesign.css?v=8.6.0" />
+  <script src="movement.js?v=8.6.0" defer></script>
+  <script src="mc-config.js?v=8.6.0" defer></script>
+  <script src="combat.js?v=8.6.0" defer></script>
+  <script src="assets/mc-test/manifest.js?v=8.6.0" defer></script>
+  <script src="assets/mc-world/sprites.js?v=8.6.0" defer></script>
+  <script src="assets/mc-world/scenes.js?v=8.6.0" defer></script>
+  <script src="sprites.js?v=8.6.0" defer></script>
+  <script src="mc-world.js?v=8.6.0" defer></script>
+  <script src="mc-session.js?v=8.6.0" defer></script><script src="mc-inventory.js?v=8.6.0" defer></script>
+  <script src="mc-game.js?v=8.6.0" defer></script><script src="mc-original-ui.js?v=8.6.0" defer></script><script src="mc-skin-ui.js?v=8.6.0" defer></script><script src="mc-redesign.js?v=8.6.0" defer></script>
+  <script src="mc-modern-ui.js?v=8.6.0" defer></script>
+  <link rel="stylesheet" href="mc-windows.css?v=8.6.0" />
+  <script src="mc-windows.js?v=8.6.0" defer></script>
 </head>
 <body>
 <main class="game-shell mc-client" id="game-shell">
@@ -63,8 +63,8 @@
   <div id="combat-labels" hidden>
     <div id="battle-hero" class="actor-label hero-label"><span>Aventureiro</span><progress id="battle-hero-health" aria-label="Vida do aventureiro" max="120" value="120"></progress><small id="battle-hero-text"></small></div>
     <div id="battle-helper" class="actor-label hero-label"><span>Ajudante</span><progress id="battle-helper-health" aria-label="Vida do ajudante na arena" max="120" value="120"></progress><small id="battle-helper-text"></small></div>
-    <button id="enemy-target" class="actor-label enemy-label" aria-label="Atacar cogumelo rosa com ataque básico"><span>Cogumelo rosa</span><progress id="battle-enemy-health" aria-label="Vida do cogumelo" max="60" value="60"></progress><small id="battle-enemy-text"></small><em>Clique para atacar</em></button>
-    <button id="enemy-back-target" class="actor-label enemy-label" aria-label="Atacar cogumelo silvestre com ataque básico"><span>Cogumelo silvestre</span><progress id="battle-enemy-back-health" aria-label="Vida do cogumelo silvestre" max="50" value="50"></progress><small id="battle-enemy-back-text"></small><em>Protegido pela frente</em></button>
+    <button id="enemy-target" class="actor-label enemy-label" aria-label="Atacar cogumelo rosa com ataque básico"><span>Cogumelo rosa</span><progress id="battle-enemy-health" aria-label="Vida do cogumelo" max="60" value="60"></progress><small id="battle-enemy-text"></small><em id="enemy-target-hint">Clique para atacar</em></button>
+    <button id="enemy-back-target" class="actor-label enemy-label" aria-label="Atacar cogumelo silvestre com ataque básico"><span>Cogumelo silvestre</span><progress id="battle-enemy-back-health" aria-label="Vida do cogumelo silvestre" max="50" value="50"></progress><small id="battle-enemy-back-text"></small><em id="enemy-back-target-hint">Clique para atacar</em></button>
   </div>
   <section class="event-panel panel" aria-label="Registro do jogo">
     <div class="event-heading"><span id="log-heading">MUNDO</span><span class="live-dot"></span></div>
@@ -110,9 +110,9 @@
 <label class="quick-cast-option"><input id="quick-cast" type="checkbox" checked /> Disparo rápido</label>
 <p id="quick-cast-help"></p>
 <p class="skill-upgrade-hint">Melhorias gratuitas neste protótipo · Nível 1–10 · 1 gema por habilidade. Cada nível extra dá +15% de dano base.</p>
-<div id="skill-cards"><article class="skill-card"><div class="skill-card-heading"><h3 id="book-basic-name"></h3><span id="book-basic-level"></span></div><p id="book-basic-stats"></p><button id="book-basic-upgrade">Subir nível +</button><label>Gema<select id="book-basic-gem" aria-label="Gema da habilidade basic"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select><select id="book-basic-gem2" aria-label="Segunda gema da habilidade basic"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select></label></article>
-<article class="skill-card"><div class="skill-card-heading"><h3 id="book-physical-name"></h3><span id="book-physical-level"></span></div><p id="book-physical-stats"></p><button id="book-physical-upgrade">Subir nível +</button><label>Gema<select id="book-physical-gem" aria-label="Gema da habilidade physical"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select><select id="book-physical-gem2" aria-label="Segunda gema da habilidade physical"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select></label></article>
-<article class="skill-card"><div class="skill-card-heading"><h3 id="book-skill-name"></h3><span id="book-skill-level"></span></div><p id="book-skill-stats"></p><button id="book-skill-upgrade">Subir nível +</button><label>Gema<select id="book-skill-gem" aria-label="Gema da habilidade skill"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select><select id="book-skill-gem2" aria-label="Segunda gema da habilidade skill"><option value="none">Sem gema</option><option value="ruby">Rubi · +20% dano</option><option value="sapphire">Safira · −25% mana</option><option value="emerald">Esmeralda · +10% dano, −10% mana</option></select></label></article></div>
+<div id="skill-cards"><article class="skill-card"><div class="skill-card-heading"><h3 id="book-basic-name"></h3><span id="book-basic-level"></span></div><p id="book-basic-stats"></p><button id="book-basic-upgrade">Subir nível +</button><label>Gema<select id="book-basic-gem" aria-label="Gema da habilidade basic"><option value="none">Sem gema</option><option value="ruby">Rubi · +50% dano</option><option value="sapphire">Safira · +1 alvo lateral</option><option value="emerald">Esmeralda · Repete com 50% do dano</option></select><select id="book-basic-gem2" aria-label="Segunda gema da habilidade basic"><option value="none">Sem gema</option><option value="ruby">Rubi · +50% dano</option><option value="sapphire">Safira · +1 alvo lateral</option><option value="emerald">Esmeralda · Repete com 50% do dano</option></select></label></article>
+<article class="skill-card"><div class="skill-card-heading"><h3 id="book-physical-name"></h3><span id="book-physical-level"></span></div><p id="book-physical-stats"></p><button id="book-physical-upgrade">Subir nível +</button><label>Gema<select id="book-physical-gem" aria-label="Gema da habilidade physical"><option value="none">Sem gema</option><option value="ruby">Rubi · +50% dano</option><option value="sapphire">Safira · +1 alvo lateral</option><option value="emerald">Esmeralda · Repete com 50% do dano</option></select><select id="book-physical-gem2" aria-label="Segunda gema da habilidade physical"><option value="none">Sem gema</option><option value="ruby">Rubi · +50% dano</option><option value="sapphire">Safira · +1 alvo lateral</option><option value="emerald">Esmeralda · Repete com 50% do dano</option></select></label></article>
+<article class="skill-card"><div class="skill-card-heading"><h3 id="book-skill-name"></h3><span id="book-skill-level"></span></div><p id="book-skill-stats"></p><button id="book-skill-upgrade">Subir nível +</button><label>Gema<select id="book-skill-gem" aria-label="Gema da habilidade skill"><option value="none">Sem gema</option><option value="ruby">Rubi · +50% dano</option><option value="sapphire">Safira · +1 alvo lateral</option><option value="emerald">Esmeralda · Repete com 50% do dano</option></select><select id="book-skill-gem2" aria-label="Segunda gema da habilidade skill"><option value="none">Sem gema</option><option value="ruby">Rubi · +50% dano</option><option value="sapphire">Safira · +1 alvo lateral</option><option value="emerald">Esmeralda · Repete com 50% do dano</option></select></label></article></div>
 <p id="skills-lock-note"></p>
 </section>
   <section id="quests-panel" class="attributes-panel panel" aria-label="Diário de missões" hidden>

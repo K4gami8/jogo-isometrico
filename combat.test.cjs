@@ -122,11 +122,11 @@ test('nível aumenta dano em 15% da base por nível e respeita limite 10', () =>
   assert.equal(C.skills(hero)[1].level,10);assert.equal(C.upgradeSkill(hero,'physical'),false);
   assert.equal(C.upgradeSkill(hero,'invalid'),false);
 });
-test('gemas alteram dano e mana, substituição e remoção não acumulam bônus', () => {
+test('gemas permanentes aplicam dano, área e repetição sem reduzir o custo de mana', () => {
   const hero=C.createHero();
-  C.setGem(hero,'physical','ruby');assert.equal(C.skills(hero)[1].damage,29);
-  C.setGem(hero,'physical','sapphire');assert.equal(C.skills(hero)[1].damage,24);assert.equal(C.skills(hero)[1].cost,6);
-  C.setGem(hero,'skill','emerald');assert.equal(C.skills(hero)[2].damage,27);assert.equal(C.skills(hero)[2].cost,9);
+  C.setGem(hero,'physical','ruby');assert.equal(C.skills(hero)[1].damage,36);
+  C.setGem(hero,'physical','sapphire');assert.equal(C.skills(hero)[1].damage,24);assert.equal(C.skills(hero)[1].cost,8);
+  C.setGem(hero,'skill','emerald');assert.equal(C.skills(hero)[2].damage,24);assert.equal(C.skills(hero)[2].cost,10);
   C.setGem(hero,'physical','none');assert.equal(C.skills(hero)[1].cost,8);
   assert.equal(C.setGem(hero,'physical','invalid'),false);
   C.setGem(hero,'basic','sapphire');assert.equal(C.skills(hero)[0].cost,0);
@@ -140,3 +140,16 @@ test('níveis e gemas são independentes entre personagens e usados na rodada re
   assert.equal(battle.events[0].damage,expected);assert.equal(enemies[0].hp,60-expected-15);
 });
 
+test('modern encounters contain at most ten enemies in five lanes and two ranks',()=>{
+ const foes=C.createEnemies(()=>0,20,true);assert.equal(foes.length,10);assert.deepEqual(foes.map(e=>e.lane),[0,1,2,3,4,0,1,2,3,4]);assert.deepEqual(foes.map(e=>e.rank),[0,0,0,0,0,1,1,1,1,1]);assert.equal(C.createEnemies(()=>0,1,true).length,1);
+ const battle=C.startBattle(C.createHero(),foes);assert.equal(C.isProtected(battle,foes[1]),false);assert.equal(C.isProtected(battle,foes[5]),true);foes[0].hp=0;assert.equal(C.isProtected(battle,foes[5]),false);assert.equal(C.isProtected(battle,foes[6]),true);
+});
+test('sapphire hits exactly one legal lateral target and never bypasses a guarded lane',()=>{
+ const hero=C.createHero(),foes=C.createEnemies(()=>0,10,true);hero.stats.agility=99;C.setGem(hero,'physical','sapphire');const battle=C.startBattle(hero,foes);C.act(battle,'physical',foes[2].id);const hits=battle.events.filter(e=>e.actor==='hero');assert.equal(hits.length,2);assert.deepEqual(hits.map(e=>e.target),[foes[2].id,foes[1].id]);assert.equal(hits[1].splash,true);assert.equal(foes[7].hp,60);assert.equal(hero.mana,52);
+});
+test('emerald repeats at half damage, ruby boosts by fifty percent and runes remain equipped',()=>{
+ const hero=C.createHero(),foes=C.createEnemies(()=>0,3,true);hero.stats.agility=99;C.setGem(hero,'physical','ruby',0);C.setGem(hero,'physical','emerald',1);const battle=C.startBattle(hero,foes),before=JSON.stringify(hero.skillbook);C.act(battle,'physical',foes[0].id);const hits=battle.events.filter(e=>e.actor==='hero');assert.deepEqual(hits.map(e=>e.damage),[36,18]);assert.equal(hits[1].echo,true);assert.equal(hero.mana,52);assert.equal(JSON.stringify(hero.skillbook),before);
+});
+test('sapphire and emerald combine while spending mana only once',()=>{
+ const hero=C.createHero(),foes=C.createEnemies(()=>0,5,true);hero.stats.agility=99;C.setGem(hero,'physical','sapphire',0);C.setGem(hero,'physical','emerald',1);const battle=C.startBattle(hero,foes);C.act(battle,'physical',foes[2].id);const hits=battle.events.filter(e=>e.actor==='hero');assert.deepEqual(hits.map(e=>e.damage),[24,24,12,12]);assert.equal(hero.mana,52);
+});

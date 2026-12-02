@@ -7,9 +7,9 @@
   const MAX_SKILL_LEVEL = 10;
   const GEMS = {
     none: { name: 'Sem gema', damage: 1, cost: 1 },
-    ruby: { name: 'Rubi · +20% dano', damage: 1.2, cost: 1 },
-    sapphire: { name: 'Safira · −25% mana', damage: 1, cost: .75 },
-    emerald: { name: 'Esmeralda · +10% dano, −10% mana', damage: 1.1, cost: .9 }
+    ruby: { name: 'Rubi · +50% dano', damage: 1.5, cost: 1 },
+    sapphire: { name: 'Safira · +1 alvo lateral', damage: 1, cost: 1 },
+    emerald: { name: 'Esmeralda · Repete com 50% do dano', damage: 1, cost: 1 }
   };
   function skillBook(unit) {
     if (!unit.skillbook) unit.skillbook = Object.fromEntries(['basic', 'physical', 'skill'].map(id => [id, { level: 1, gem: 'none',gem2:'none' }]));
@@ -42,7 +42,8 @@
   function createGoblin(random = Math.random) {
     return { id: 'enemy', name: 'Goblin guarda', stats: { agility: 4 + Math.floor(random() * 5), strength: 4, vitality: 6, intelligence: 0, wisdom: 0 }, hp: 60, mana: 0 };
   }
-  function createEnemies(random = Math.random) {
+  function createEnemies(random = Math.random,count=2,grid=false) {
+    if(grid){const n=Math.max(1,Math.min(10,(Number.isFinite(Number(count))?Math.floor(Number(count)):2)));return Array.from({length:n},(_,i)=>({...createGoblin(random),id:i===0?'enemy':i===1?'enemy-back':'enemy-'+i,name:'Cogumelo '+(i+1),lane:i%5,rank:Math.floor(i/5)}));}
     const front = createGoblin(random), back = createGoblin(random);
     back.id = 'enemy-back'; back.name = 'Goblin batedor'; back.stats.agility = 5; back.stats.vitality = 5; back.hp = 50;
     return [front, back];
@@ -66,7 +67,7 @@
     const book = unit.side === 'enemy' || unit.id.startsWith('enemy') ? null : skillBook(unit);
     return base.map(skill => {
       const entry = book?.[skill.id] || { level: 1, gem: 'none' }, gem = GEMS[entry.gem]||GEMS.none,gem2=GEMS[entry.gem2]||GEMS.none,saving=root.MCServerConfig?.state.advancedCombat?1-subattributes(unit.stats).manaSaving/100:1;
-      return { ...skill, baseDamage: skill.damage, baseCost: skill.cost, level: entry.level, gem: entry.gem,gem2:entry.gem2||'none',
+      return { ...skill, baseDamage: skill.damage, baseCost: skill.cost, level: entry.level, gem: entry.gem,gem2:entry.gem2||'none',repeat:[entry.gem,entry.gem2].includes('emerald'),splash:[entry.gem,entry.gem2].includes('sapphire'),
         damage: Math.ceil(skill.damage * (1 + .15 * (entry.level - 1)) * gem.damage*gem2.damage), cost: Math.ceil(skill.cost * gem.cost*gem2.cost*saving) };
     });
   }
@@ -82,7 +83,7 @@
   }
   function addLog(battle, message) { battle.log.push(message); battle.log = battle.log.slice(-10); }
   function isProtected(battle, unit) {
-    return unit.hp > 0 && battle.units.some(other => other.side === unit.side && other.hp > 0 && other.rank < unit.rank);
+    return unit.hp > 0 && battle.units.some(other => other.side === unit.side && other.hp > 0 && other.rank < unit.rank && (unit.side!=='enemy'||!Number.isInteger(unit.lane)||other.lane===unit.lane));
   }
   function legalTargets(battle, actor) { return battle.units.filter(unit => unit.side !== actor.side && unit.hp > 0 && !isProtected(battle, unit)); }
   function endIfNeeded(battle) {
@@ -98,7 +99,7 @@
   }
   function currentUnit(battle) { return battle.units.find(unit => unit.id === battle.planningOrder.find(id => !battle.plans[id])); }
   function hit(battle, actor, target, action) {
-    actor.mana -= action.cost;
+
     let damage=action.damage,critical=false,miss=false;const cfg=root.MCServerConfig?.state;
     if(cfg?.advancedCombat){const a=subattributes(actor.stats),t=subattributes(target.stats),ranged=actor.combatStyle==='ranged'&&!action.magic,accuracy=action.magic?a.magicAccuracy:ranged?a.rangedAccuracy:a.meleeAccuracy,random=battle.random||Math.random;
       miss=random()*100>=accuracy;critical=!miss&&random()*100<(action.magic?a.magicCrit:ranged?a.rangedCrit:a.meleeCrit);
@@ -106,7 +107,7 @@
       damage=miss?0:Math.max(action.damage>0?1:0,Math.round(damage*(1-reduction/100)*(critical?(ranged?a.rangedCritDamage:cfg.criticalMultiplier)/100:1)));
     }
     target.hp = Math.max(0, target.hp - damage);
-    battle.events.push({ actor: actor.id, target: target.id, action: action.id, name: action.name, damage,critical,miss, magic: action.magic });
+    battle.events.push({ actor: actor.id, target: target.id, action: action.id, name: action.name, damage,critical,miss,echo:Boolean(action.echo),splash:Boolean(action.splashHit), magic: action.magic });
     addLog(battle, actor.name + ' → ' + target.name + ': ' + action.name + ', ' + damage + ' de dano.'+(miss?' Errou.':critical?' Crítico!':''));
     if (target.hp === 0) addLog(battle, target.name + ' caiu. A posição atrás está exposta.');
     endIfNeeded(battle);
@@ -121,7 +122,16 @@
       if (!action || actor.mana < action.cost) continue;
       const targets = legalTargets(battle, actor);
       const target = targets.find(unit => unit.id === plan?.targetId) || targets[0];
-      if (target) hit(battle, actor, target, action);
+      if(target){
+        actor.mana-=action.cost;
+        for(let activation=0;activation<(action.repeat?2:1)&&battle.status==='active';activation++){
+          const allowed=legalTargets(battle,actor),primary=allowed.find(u=>u.id===target.id)||allowed[0];if(!primary)break;
+          const lateral=action.splash&&Number.isInteger(primary.lane)?allowed.filter(u=>u.rank===primary.rank&&Math.abs(u.lane-primary.lane)===1).sort((a,b)=>a.lane-b.lane)[0]:null;
+          const adjusted={...action,damage:activation===0?action.damage:Math.ceil(action.damage*.5),echo:activation>0};
+          hit(battle,actor,primary,adjusted);
+          if(lateral&&lateral.hp>0&&battle.status==='active')hit(battle,actor,lateral,{...adjusted,splashHit:true});
+        }
+      }
     }
     if (battle.status === 'active') {if(root.MCServerConfig?.state.advancedCombat)for(const unit of battle.units)if(unit.hp>0){const max=derived(unit.stats).maxMana,total=(unit.manaRegenCarry||0)+subattributes(unit.stats).manaRegen,gain=Math.floor(total);unit.mana=Math.min(max,unit.mana+gain);unit.manaRegenCarry=unit.mana>=max?0:total-gain;};battle.round++; makeOrder(battle); }
   }
@@ -129,8 +139,8 @@
     const helper = options.helper && options.helper.hp > 0 ? options.helper : null;
     hero.side = 'ally'; hero.rank = helper && options.formation === 'front' ? 1 : 0;
     if (helper) { helper.side = 'ally'; helper.rank = options.formation === 'front' ? 0 : 1; }
-    const foes = Array.isArray(enemies) ? enemies : [enemies];
-    foes.forEach((enemy, i) => { enemy.side = 'enemy'; enemy.rank = i; if (!enemy.id) enemy.id = i ? 'enemy-back' : 'enemy'; });
+    const foes = (Array.isArray(enemies) ? enemies : [enemies]).slice(0,10);
+    foes.forEach((enemy, i) => { enemy.side = 'enemy'; enemy.rank = Number.isInteger(enemy.lane)?Math.floor(i/5):i; if (!enemy.id) enemy.id = i ? 'enemy-back' : 'enemy'; });
     const battle = { random:options.random||Math.random,hero, helper, enemy: foes[0], units: [hero, ...(helper ? [helper] : []), ...foes], order: [], planningOrder: [], plans: {}, round: 1, status: 'active', log: [], events: [] };
     makeOrder(battle); endIfNeeded(battle);
     return battle;

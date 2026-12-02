@@ -173,3 +173,29 @@
 .bag-item.item-ruby,.bag-item.item-sapphire,.bag-item.item-emerald{position:relative;display:block!important;width:27px;height:27px;margin:6px auto;background-image:none!important;transform:rotate(45deg);border:2px solid #d3c387;box-shadow:inset 4px 4px 5px #ffffff88,inset -4px -4px 5px #0009;}
 .bag-item.item-ruby{background-color:#c53851!important;}.bag-item.item-sapphire{background-color:#397bd0!important;}.bag-item.item-emerald{background-color:#36aa79!important;}
 @media(max-width:600px){.mc-client #attributes-panel.game-window .skin-gear{gap:5px;}.skill-card .skill-card-heading{grid-template-columns:48px minmax(0,1fr);}.skill-card .skill-art{width:48px;height:48px;}.skill-card .skill-card-heading>span:last-child{grid-column:2;}.settings-rule{font-size:11px;}}
+
+/* Permanent rune sockets, compact gem art and the two active skill illustrations. */
+.mc-client #basic-attack,.mc-client .skill-card[hidden]{display:none!important;}
+.mc-client #inventory-panel.game-window .skin-slot{overflow:hidden!important;}
+.mc-client .bag-item.item-ruby,.mc-client .bag-item.item-sapphire,.mc-client .bag-item.item-emerald{position:absolute;box-sizing:border-box;left:50%;top:50%;width:23px;height:23px;margin:0;transform:translate(-50%,-50%) rotate(45deg);border-width:1px;}
+.mc-client .bag-item.item-ruby::after,.mc-client .bag-item.item-sapphire::after,.mc-client .bag-item.item-emerald::after{display:none;}
+.gem-socket{min-height:46px;border-style:dashed;}.gem-socket[data-gem-skill]:hover{border-color:#efcf83;box-shadow:inset 0 0 0 1px #dfbd6733;}
+.skill-card .skill-art{width:64px;height:64px;background-image:url('assets/ui/author/skill-atlas-v2.png');background-size:200% 100%;}
+.skill-card .skill-card-heading{grid-template-columns:64px minmax(0,1fr) auto;}
+.skill-art-0{background-position:100% 0;}.skill-art-1{background-position:0 0;}
+.battle-skill-art{display:block;width:48px;height:48px;margin:2px auto;background-image:url('assets/ui/author/skill-atlas-v2.png');background-size:200% 100%;border:1px solid #b9a366;}
+.battle-skill-art.physical-art{background-position:100% 0;}.battle-skill-art.magic-art{background-position:0 0;}
+.encounter-preview{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin:8px 0;}
+.encounter-preview span{display:grid;place-items:center;height:28px;border:1px solid #72786155;background:#08221d;color:#74897a;font:12px Georgia,serif;}
+.encounter-preview span.occupied{background:linear-gradient(#72623a,#354632);border-color:#c1a665;color:#f0dda7;}
+.mc-client.is-battle .enemy-label{width:82px;font-size:10px;}.mc-client.is-battle .enemy-label progress{width:52px;}.mc-client.is-battle .enemy-label small,.mc-client.is-battle .enemy-label em{font-size:8px;}.mc-client.is-battle .enemy-label>span{max-width:82px;margin:auto auto 3px;}
+@media(min-width:760px){.mc-client.is-battle .turn-banner{top:20px;}}
+@media(hover:hover) and (pointer:fine){.mc-client,.mc-client *{cursor:url('assets/ui/author/cursor-minimal.svg') 3 2,default!important;}.mc-client input:not([type=checkbox]):not([type=color]),.mc-client textarea{cursor:text!important;}.mc-client button:disabled{cursor:not-allowed!important;}.mc-client .window-header{cursor:grab!important;}}
+@media(max-width:600px){.skill-card .skill-art{width:48px;height:48px;}.skill-card .skill-card-heading{grid-template-columns:48px minmax(0,1fr);}.mc-client.is-battle .enemy-label{width:60px;font-size:9px;}}
+/* Keep ten combatants readable: five lateral positions in each depth row. */
+.mc-client.is-battle .enemy-label,.mc-client.is-battle .enemy-label.sprite-label{box-sizing:border-box;width:84px!important;height:100px!important;transform:translate(-50%,-58px)!important;padding:60px 0 0!important;font-size:9px;}
+.mc-client.is-battle .enemy-label>span{line-height:11px;max-width:84px;margin:0 auto 2px;}
+.mc-client.is-battle .enemy-label small{font:8px/10px Consolas,monospace;margin-top:2px;}
+.mc-client.is-battle .enemy-label em{display:none;}
+.mc-client.is-battle .enemy-label:disabled{opacity:.72;}
+@media(max-width:600px){.mc-client.is-battle .enemy-label,.mc-client.is-battle .enemy-label.sprite-label{width:60px!important;font-size:8px;}}

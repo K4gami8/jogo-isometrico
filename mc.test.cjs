@@ -71,3 +71,10 @@ test('configurable result delay and manual battle exit both preserve rewards',()
   assert.equal(a.saved().progress.gold,50);$('battle-continue').events.click();assert.equal(a.saved().progress.gold,50);
  }
 });
+test('one to ten enemies render and basic click works with quick cast disabled',()=>{
+ for(const count of [1,10]){const a=boot({config:{enemyCount:count}}),$=a.$;a.tick();$('quick-cast').checked=false;$('quick-cast').events.change();$('travel').events.click();a.tick(2);$('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);
+  assert.equal($('enemy-target').hidden,false);assert.equal($('enemy-back-target').hidden,count===1);assert.equal($('enemy-9-target').hidden,count!==10);
+  if(count===10){assert.equal($('enemy-back-target').disabled,false);assert.equal($('enemy-5-target').disabled,true);}
+  $('enemy-target').events.click();assert.match($('turn-status').textContent,/Ajudante/);assert.equal($('battle-enemy-health').value,60);
+ }
+});

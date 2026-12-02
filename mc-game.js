@@ -2,7 +2,7 @@
   "use strict";
   const { MAP_SIZE, createPlayer, screenToWorld, destination, moveTo } = IsoMovement;
   const rules = IsoCombat;
-  const testConfig=()=>({autoEndCombat:true,endDelay:1,encountersEnabled:true,encounterChance:22,encounterDistance:100,animationDuration:1.2,...globalThis.MCServerConfig?.state});
+  const testConfig=()=>({autoEndCombat:true,endDelay:1,encountersEnabled:true,encounterChance:22,encounterDistance:100,animationDuration:1.2,enemyCount:2,...globalThis.MCServerConfig?.state});
   const $ = id => document.getElementById(id);
   const canvas = $('game'), ctx = canvas.getContext('2d');
   const hero = rules.createHero(), helper = rules.createHelper(hero), encounters = rules.encounterTracker();
@@ -14,6 +14,10 @@
   let walking = false, walkFacing = 0;
   const helperConfig = { enabled: true, formation: 'front' }, statControls = [];
   const actorLabels = { hero: ['battle-hero', 'battle-hero-health', 'battle-hero-text'], helper: ['battle-helper', 'battle-helper-health', 'battle-helper-text'], enemy: ['enemy-target', 'battle-enemy-health', 'battle-enemy-text'], 'enemy-back': ['enemy-back-target', 'battle-enemy-back-health', 'battle-enemy-back-text'] };
+  for(let i=2;i<10;i++){
+    const id='enemy-'+i,target=id+'-target',bar='battle-'+id+'-health',text='battle-'+id+'-text';actorLabels[id]=[target,bar,text];
+    const b=document.createElement('button'),name=document.createElement('span'),hp=document.createElement('progress'),info=document.createElement('small');b.id=target;b.className='actor-label enemy-label';b.setAttribute('aria-label','Atacar cogumelo '+(i+1)+' com ataque básico');name.textContent='Cogumelo '+(i+1);hp.id=bar;info.id=text;const hint=document.createElement('em');hint.id=target+'-hint';hint.textContent='Clique para atacar';b.append(name,hp,info,hint);$('combat-labels').append(b);
+  }
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let player = world.spawn(), camera = { ...player }, target = null, marker = null;
   if (session.raw?.position && Number.isFinite(session.raw.position.x) && Number.isFinite(session.raw.position.y)) {
@@ -116,13 +120,15 @@
     $('turn-order').textContent = 'Rodada ' + (resolving ? executingRound : battle.round) + ' · ' + (resolving ? 'Ações em ordem de Agilidade' : active ? 'Escolha todas as ações antes dos ataques' : 'Combate encerrado');
     for (const unit of battle.units) {
       const [label, bar, text] = actorLabels[unit.id], values = rules.derived(unit.stats);
-      const protectedVisually = battle.units.some(other => other.side === unit.side && visualHp[other.id] > 0 && other.rank < unit.rank);
+      const protectedVisually = battle.units.some(other => other.side === unit.side && visualHp[other.id] > 0 && other.rank < unit.rank&&(unit.side!=='enemy'||!Number.isInteger(unit.lane)||other.lane===unit.lane));
       $(label).hidden = false;
       $(bar).max = values.maxHp; $(bar).value = visualHp[unit.id];
       $(text).textContent = visualHp[unit.id] + '/' + values.maxHp + ' PV · ' + (visualHp[unit.id] <= 0 ? 'Caído' : protectedVisually ? 'Protegido' : 'Linha de frente');
       $(label).classList.toggle('protected', protectedVisually);
       $(label).classList.toggle('choosing', active && !resolving && actor?.id === unit.id);
       if (unit.side === 'enemy') {
+        $(text).textContent=visualHp[unit.id]+'/'+values.maxHp+' PV';
+        const hint=$(label+'-hint');if(hint)hint.textContent=rules.isProtected(battle,unit)?'Protegido na coluna':'Clique para atacar';
         $(label).disabled = !active || resolving || unit.hp <= 0 || rules.isProtected(battle, unit);
         $(label).title = rules.isProtected(battle, unit) ? 'Derrote o monstro da frente primeiro' : 'Ataque básico no alvo';
         $(label).classList.toggle('awaiting-target', Boolean(pendingSkill) && !$(label).disabled);
@@ -131,7 +137,7 @@
     const actions = rules.skills(actor || hero);
     for (const [id, skill] of [['basic-attack', actions[0]], ['physical-attack', actions[1]], ['skill-attack', actions[2]]]) {
       $(id).disabled = !active || resolving || !actor || actor.mana < skill.cost;
-      $(id).hidden = !active && !resolving;
+      $(id).hidden = id==='basic-attack'||(!active&&!resolving);
       $(id).title = skill.name + ' · ' + skill.damage + ' dano · ' + skill.cost + ' mana';
       $(id).setAttribute('aria-pressed', String(pendingSkill?.actor === actor?.id && pendingSkill?.action === skill.id));
     }
@@ -144,7 +150,7 @@
     $('target-prompt').hidden = !active || resolving;
     $('target-prompt-text').textContent = active && !resolving ? pendingSkill ? rules.skills(actor).find(skill => skill.id === pendingSkill.action).name + ' · Clique no inimigo' : actor.quickCast ? 'Disparo rápido ligado' : 'Disparo rápido off · Selecione uma habilidade' : '';
     $('cancel-target').hidden = !pendingSkill;
-    $('skill-description').textContent = active && !resolving ? '1 Básico · 2 Físico · 3 Mágico. Todos os ataques respeitam a linha de frente.' : '';
+    $('skill-description').textContent = active && !resolving ? 'Clique no inimigo: ataque básico · 2: Golpe poderoso · 3: Faísca arcana.' : '';
     $('skill-description').hidden = !active || resolving;
     $('battle-continue').hidden = active || resolving;
     $('battle-continue').textContent = battle.status === 'defeat' || hero.hp <= 0 ? 'Retornar ao centro →' : 'Continuar explorando →';
@@ -160,19 +166,20 @@
     battleExitAge=0;
     save(); world.stop(); pendingInteraction=null;
     target = null; marker = null; floats = []; pendingSkill = null;
-    const enemies = rules.createEnemies();
-    enemies[0].name='Cogumelo rosa'; enemies[1].name='Cogumelo silvestre';
+    const enemies = rules.createEnemies(Math.random,testConfig().enemyCount,true);
+    for(const enemy of enemies)characterVisuals[enemy.id]='mushroom';
+    enemies[0].name='Cogumelo rosa';if(enemies[1])enemies[1].name='Cogumelo silvestre';
     visualHp = Object.fromEntries([hero, helper, ...enemies].map(unit => [unit.id, unit.hp]));
     battle = rules.startBattle(hero, enemies, { helper: helperConfig.enabled ? helper : null, formation: helperConfig.formation });
     $('game-shell').classList.add('is-battle');
     for (const id of ['turn-banner', 'combat-labels', 'battle-actions']) $(id).hidden = false;
     for (const id of Object.keys(actorLabels)) $(actorLabels[id][0]).hidden = !battle.units.some(unit => unit.id === id);
     $('world-hint').hidden = true; $('log-footer').hidden = true;
-    $('scene-name').textContent = 'Arena dos campos'; $('zone-status').textContent = 'Encontro · Dois cogumelos';
+    $('scene-name').textContent = 'Arena dos campos'; $('zone-status').textContent = 'Encontro · '+enemies.length+' cogumelos';
     $('log-heading').textContent = 'COMBATE'; $('rest').disabled = true;
     closePanels();
     showLog(['Cogumelos à vista! Escolha as ações do grupo antes da rodada.', 'A linha de frente protege quem está atrás.']);
-    renderBattle(); $('basic-attack').focus();
+    renderBattle(); $('enemy-target').focus();
   }
   function attack(action, targetId) {
     if (!battle || busy()) return;
@@ -191,10 +198,11 @@
     const actor = rules.currentUnit(battle);
     if (actor.quickCast) attack('basic', targetId);
     else if (pendingSkill?.actor === actor.id) attack(pendingSkill.action, targetId);
-    else showLog(['Selecione uma habilidade na barra antes de clicar no alvo.']);
+    else attack('basic',targetId);
   }
   $('enemy-target').addEventListener('click', () => chooseTarget('enemy'));
   $('enemy-back-target').addEventListener('click', () => chooseTarget('enemy-back'));
+  for(let i=2;i<10;i++)$('enemy-'+i+'-target').addEventListener('click',()=>chooseTarget('enemy-'+i));
   $('basic-attack').addEventListener('click', () => chooseSkill('basic'));
   $('physical-attack').addEventListener('click', () => chooseSkill('physical'));
   $('skill-attack').addEventListener('click', () => chooseSkill('skill'));
@@ -202,7 +210,7 @@
   function finishBattle() {
     if (!battle || busy() || battle.status === 'active') return;
     const defeated = battle.status === 'defeat' || hero.hp <= 0;
-    const reward=defeated?'Seu grupo se recuperou na vila.':session.victory();
+    const reward=defeated?'Seu grupo se recuperou na vila.':session.victory(battle.units.filter(u=>u.side==='enemy').length);
     if (defeated) { rules.recover(hero); rules.recover(helper); player = world.switchScene('village'); camera = { ...player }; }
     battle = null; animation = null; queue = []; floats = []; pendingSkill = null;
     encounters.distance = 0; encounters.grace = 3;
@@ -399,8 +407,10 @@
     const cx = width * .52, cy = height * .52, radius = Math.min(width * .43, height * .63);
     const positions = {};
     if (battle) for (const unit of battle.units) {
-      const direction = unit.side === 'ally' ? 1 : -1, depth = unit.rank === 0 ? .27 : .68;
-      positions[unit.id] = { x: cx + radius * depth * direction, y: cy + radius * depth * .43 * direction };
+      if(unit.side==='enemy'&&Number.isInteger(unit.lane)){
+        const step=Math.min(86,width*.07);
+        positions[unit.id]={x:width*.26+unit.lane*step-unit.rank*12,y:cy+radius*.03+(unit.lane-2)*8-unit.rank*135};
+      }else{const direction=unit.side==='ally'?1:-1,depth=unit.rank===0?.27:.68;positions[unit.id]={x:cx+radius*depth*direction,y:cy+radius*depth*.43*direction};}
     }
     return { cx, cy, radius, positions };
   }
@@ -417,18 +427,15 @@
       ctx.fillRect(a.radius * .82, -4, a.radius * .06, 8); ctx.restore();
     }
     ctx.restore();
-    // A primeira posição viva de cada lado protege quem está atrás.
-    for (const side of ['ally', 'enemy']) {
-      const units = battle.units.filter(unit => unit.side === side && visualHp[unit.id] > 0).sort((x,y) => x.rank-y.rank);
-      if (units.length > 1) {
-        const from = a.positions[units[0].id], to = a.positions[units[1].id];
-        ctx.save(); ctx.strokeStyle = '#c8cf7b60'; ctx.setLineDash([5, 6]); ctx.beginPath(); ctx.moveTo(from.x, from.y); ctx.lineTo(to.x, to.y); ctx.stroke(); ctx.restore();
-      }
+    // Front units only protect the back unit in their own lane.
+    for(const unit of battle.units.filter(u=>visualHp[u.id]>0&&u.rank>0)){
+      const front=battle.units.find(o=>o.side===unit.side&&visualHp[o.id]>0&&o.rank<unit.rank&&(unit.side!=='enemy'||o.lane===unit.lane));if(!front)continue;
+      const from=a.positions[front.id],to=a.positions[unit.id];ctx.save();ctx.strokeStyle='#c8cf7b50';ctx.setLineDash([4,5]);ctx.beginPath();ctx.moveTo(from.x,from.y);ctx.lineTo(to.x,to.y);ctx.stroke();ctx.restore();
     }
     const positions = Object.fromEntries(Object.entries(a.positions).map(([id, p]) => [id, { ...p }]));
     const duration = attackDuration(), progress = animation ? Math.min(1, animation.elapsed / duration) : 0;
     const impact = animation && progress >= .5 && progress <= .66;
-    if (animation && !reducedMotion) positions[animation.actor] = IsoMovement.attackPosition(a.positions[animation.actor], a.positions[animation.target], progress);
+    if (animation && !animation.splash&&!reducedMotion) positions[animation.actor] = IsoMovement.attackPosition(a.positions[animation.actor], a.positions[animation.target], progress);
     if (animation && animation.magic && progress >= .43 && progress <= .65) {
       const from = positions[animation.actor], to = a.positions[animation.target];
       ctx.save(); ctx.strokeStyle = '#b9efff'; ctx.lineWidth = 3; ctx.shadowColor = '#64d2fa'; ctx.shadowBlur = 15;
@@ -447,7 +454,7 @@
         const other = a.positions[opponent.id], renderer = globalThis.MCSprites;
         let facing = renderer?.direction(other.x - base.x, other.y - base.y) ?? 1;
         let state = visualHp[unit.id] <= 0 ? 4 : hit ? 5 : 0, spriteProgress = hit ? (progress - .5) / .16 : null;
-        if (animation?.actor === unit.id) {
+        if (animation?.actor === unit.id&&!animation.splash) {
           const destination = a.positions[animation.target];
           facing = renderer?.direction(destination.x - base.x, destination.y - base.y) ?? facing;
           if (progress < .43 || progress > .66) {
@@ -475,7 +482,7 @@
     floats.forEach(f => f.age += seconds); floats = floats.filter(f => f.age < 1.1);
     if (!animation) return;
     animation.elapsed += seconds;
-    const duration = reducedMotion ? .2 : 1.2;
+    const duration = attackDuration();
     if (!animation.applied && animation.elapsed >= duration * .53) {
       animation.applied = true;
       visualHp[animation.target] = Math.max(0, visualHp[animation.target] - animation.damage);
@@ -574,7 +581,7 @@
   $('heal-party').addEventListener('click',()=>{if(battle)return;rules.recover(hero);rules.recover(helper);$('guide-text').textContent='Todo o grupo recuperou vida e mana.';resources();});
   window.addEventListener('pagehide',save);
   globalThis.MCClient={hero,helper,bag,progress:session.state,canEdit:()=>!battle,refresh:resources,getSkillsOwner:()=>skillsOwner,
-    socketGem(id,slot,gem){if(battle||!bag||![0,1].includes(slot)||!rules.GEMS[gem])return false;const entry=rules.skillBook(skillsOwner)[id];if(!entry)return false;const old=entry[slot===0?'gem':'gem2']||'none';if(!bag.exchangeGem(gem,old))return false;rules.setGem(skillsOwner,id,gem,slot);resources();return true;},
+    socketGem(id,slot,gem,ownerId){if(battle||!bag||![0,1].includes(slot)||!rules.GEMS[gem])return false;const owner=ownerId==='hero'?hero:ownerId==='helper'?helper:skillsOwner;const entry=rules.skillBook(owner)[id];if(!entry)return false;const old=entry[slot===0?'gem':'gem2']||'none';if(!bag.exchangeGem(gem,old))return false;rules.setGem(owner,id,gem,slot);resources();return true;},
     applyConfig(patch){if(battle||!globalThis.MCServerConfig)return false;const before=[rules.derived(hero.stats),rules.derived(helper.stats)];const persisted=globalThis.MCServerConfig.update(patch);[hero,helper].forEach((u,i)=>{const v=rules.derived(u.stats);u.hp=Math.max(u.hp>0?1:0,Math.min(v.maxHp,u.hp+v.maxHp-before[i].maxHp));u.mana=Math.max(0,Math.min(v.maxMana,u.mana+v.maxMana-before[i].maxMana));});resources();return persisted;},
     commitInventory(){if(battle||!bag)return;session.state.potions=bag.count('health');resources();},
     useInventoryItem(id){if(battle||!bag||bag.locked)return;const item=bag.items.find(i=>i.id===id);if(item?.type==='health'){showLog([session.potion()]);resources();}}
