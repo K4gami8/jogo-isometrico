@@ -15,7 +15,7 @@
     panel.classList.add('game-window');
     let header=panel.querySelector('.panel-title');
     if(panel.id==='inventory-panel'){
-      header=document.createElement('div');header.className='panel-title';const title=document.createElement('h2');title.textContent='Mochila';header.append(title,document.getElementById('inventory-close'));panel.prepend(header);
+      header=document.createElement('div');header.className='panel-title';const title=document.createElement('h2');title.textContent='Mochila';const actions=document.createElement('div');actions.className='window-header-actions';actions.append(panel.querySelector('.bag-settings-toggle'),document.getElementById('inventory-close'));header.append(title,actions);panel.prepend(header);
     }
     header.classList.add('window-header');header.title='Arraste para mover a janela';
     const hint=header.querySelector('.drag-hint');if(hint)hint.remove();

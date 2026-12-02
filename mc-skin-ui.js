@@ -7,14 +7,20 @@
   const panel=$('inventory-panel'),close=$('inventory-close'),legacy=el('div','skin-legacy');
   for(const n of [...panel.children])if(n!==close)legacy.append(n);
   panel.replaceChildren(close,legacy);panel.classList.add('skin-bag');close.classList.add('skin-close');
-  let tab=bag.activeTab,selected=null,pendingDiscard=null,suppressClick=false,editorTab=-1;
+  let tab=bag.activeTab,selected=null,pendingDiscard=null,suppressClick=false;
   const tabs=el('div','skin-bag-tabs'),grid=el('div','skin-bag-grid'),details=el('div','skin-bag-details'),notice=el('p','skin-bag-notice');notice.setAttribute('aria-live','polite');
   const confirm=el('div','skin-discard-confirm');confirm.hidden=true;
   const yes=button('Confirmar descarte','',()=>{if(api.canEdit()&&bag.discard(pendingDiscard)){selected=null;api.commitInventory();notice.textContent='Item descartado.';}pendingDiscard=null;confirm.hidden=true;render();});yes.textContent='Jogar fora';
   const no=button('Cancelar descarte','',()=>{pendingDiscard=null;confirm.hidden=true;});no.textContent='Cancelar';confirm.append(el('p','','Descartar o item selecionado?'),yes,no);
   const tabButtons=MCInventory.TABS.map((name,index)=>{const b=button('Aba '+name,'',()=>{tab=index;bag.setTab(index);api.commitInventory();render();});b.dataset.bagTab=index;b.textContent=name;b.setAttribute('role','tab');b.addEventListener('dragover',e=>e.preventDefault());b.addEventListener('drop',e=>{e.preventDefault();const empty=Array.from({length:MCInventory.SLOTS},(_,i)=>i).find(s=>!bag.items.some(v=>v.tab===index&&v.slot===s));if(empty!==undefined)transfer(e.dataTransfer.getData('text/plain'),index,empty);tab=index;bag.setTab(index);api.commitInventory();render();});tabs.append(b);return b;});tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label','Páginas da mochila');
-  const editor=el('div','bag-page-editor'),pageName=el('input',''),pageColor=el('input','');pageName.maxLength=16;pageName.setAttribute('aria-label','Nome da página');pageColor.type='color';pageColor.setAttribute('aria-label','Cor da página');
-  const pageSave=button('Salvar nome e cor da página','',()=>{if(api.canEdit()&&bag.customizeTab(tab,pageName.value,pageColor.value)){api.commitInventory();notice.textContent='Página personalizada.';render();}});pageSave.textContent='Salvar';editor.append(pageName,pageColor,pageSave);
+  const settings=el('section','bag-tab-settings');settings.hidden=true;settings.id='bag-tab-settings';settings.setAttribute('aria-label','Configurações das abas');
+  const settingsTitle=el('h3','','Configurações das abas'),settingsHelp=el('p','','Personalize o nome e a cor das cinco abas.');
+  const pageEditors=bag.pages.map((page,i)=>{const row=el('div','bag-tab-setting-row'),label=el('label','','Aba '+(i+1)),name=el('input',''),color=el('input','');name.id='bag-page-name-'+i;label.htmlFor=name.id;name.maxLength=16;name.setAttribute('aria-label','Nome da aba '+(i+1));color.type='color';color.setAttribute('aria-label','Cor da aba '+(i+1));row.append(label,name,color);return{row,name,color};});
+  function dismissSettings(){settings.hidden=true;settingsToggle.setAttribute('aria-expanded','false');settingsToggle.focus();}
+  const settingsToggle=button('Configurar abas da mochila','bag-settings-toggle',()=>{if(!settings.hidden){dismissSettings();return;}pageEditors.forEach((editor,i)=>{editor.name.value=bag.pages[i].name;editor.color.value=bag.pages[i].color;});settings.hidden=false;settingsToggle.setAttribute('aria-expanded','true');pageEditors[0].name.focus();});settingsToggle.textContent='⚙';settingsToggle.setAttribute('aria-expanded','false');settingsToggle.setAttribute('aria-controls',settings.id);
+  const settingsSave=button('Salvar configurações das abas','',()=>{if(bag.locked||!api.canEdit())return;pageEditors.forEach((editor,i)=>bag.customizeTab(i,editor.name.value,editor.color.value));api.commitInventory();notice.textContent='Configurações das abas salvas.';dismissSettings();render();});settingsSave.textContent='Salvar alterações';
+  const settingsCancel=button('Cancelar configurações das abas','',dismissSettings);settingsCancel.textContent='Cancelar';const settingsActions=el('div','bag-settings-actions');settingsActions.append(settingsCancel,settingsSave);
+  settings.append(settingsTitle,settingsHelp,...pageEditors.map(e=>e.row),settingsActions);settings.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();dismissSettings();}});
   const slots=Array.from({length:MCInventory.SLOTS},(_,index)=>{
     const b=button('Espaço '+(index+1),'skin-slot',()=>{if(suppressClick)return;const item=bag.items.find(i=>i.tab===tab&&i.slot===index);if(selected&&selected!==item?.id){transfer(selected,tab,index);selected=null;}else selected=item?.id||null;render();});b.dataset.bagSlot=index;
     let drag=null;
@@ -31,11 +37,11 @@
   const organize=button('Organizar aba','bag-tool tool-organize',()=>{if(api.canEdit()&&bag.organize(tab)){api.commitInventory();notice.textContent='Aba organizada por nome.';}else notice.textContent='A mochila está bloqueada ou em combate.';render();});
   const trash=button('Jogar fora item selecionado','bag-tool tool-trash',()=>{if(selected&&!bag.locked&&api.canEdit()){pendingDiscard=selected;confirm.hidden=false;}else notice.textContent='Selecione um item e desbloqueie a mochila.';});
   const lock=button('Bloquear mochila','bag-tool tool-lock',()=>{if(api.canEdit()){bag.toggleLock();api.commitInventory();render();}});
-  const wallet=el('div','skin-wallet');panel.append(tabs,editor,grid,details,use,organize,trash,lock,wallet,notice,confirm);
+  const wallet=el('div','skin-wallet');panel.append(settingsToggle,settings,tabs,grid,details,use,organize,trash,lock,wallet,notice,confirm);
   function render(){
     tabButtons.forEach((b,i)=>{const page=bag.pages[i];b.setAttribute('aria-selected',String(i===tab));b.textContent=page.name===String(i+1)?page.name:(i+1)+' · '+page.name;b.title='Página '+(i+1)+' · '+page.name;b.style.setProperty('--page-color',page.color);});
-    if(editorTab!==tab){pageName.value=bag.pages[tab].name;pageColor.value=bag.pages[tab].color;editorTab=tab;}
-    pageSave.disabled=bag.locked||!api.canEdit();
+    settingsSave.disabled=bag.locked||!api.canEdit();
+    for(const editor of pageEditors){editor.name.disabled=settingsSave.disabled;editor.color.disabled=settingsSave.disabled;}
     for(let i=0;i<slots.length;i++){
       const b=slots[i],item=bag.items.find(v=>v.tab===tab&&v.slot===i);b.replaceChildren();b.draggable=false;b.classList.toggle('selected',Boolean(item&&selected===item.id));b.classList.toggle('has-item',Boolean(item));
       b.setAttribute('aria-label',item?MCInventory.ITEMS[item.type].name+' · '+item.qty+' · espaço '+(i+1):'Espaço vazio '+(i+1));b.title=b.getAttribute('aria-label');
@@ -48,7 +54,7 @@
     organize.disabled=bag.locked||!api.canEdit();trash.disabled=!item||bag.locked||!api.canEdit();use.disabled=!item||item.type!=='health'||bag.locked||!api.canEdit();lock.disabled=!api.canEdit();
     wallet.replaceChildren(...[api.progress.gold+' moedas',api.progress.potions+' poções',api.progress.xp+' EXP','Nível '+api.progress.level].map(t=>el('span','',t)));
   }
-  new MutationObserver(()=>{if(!panel.hidden)render();}).observe(panel,{attributes:true,attributeFilter:['hidden']});
+  new MutationObserver(()=>{if(!panel.hidden)render();else{settings.hidden=true;settingsToggle.setAttribute('aria-expanded','false');}}).observe(panel,{attributes:true,attributeFilter:['hidden']});
   $('inventory-summary').addEventListener('change',render);
   setInterval(()=>{if(!panel.hidden)render();},1000);render();
 
