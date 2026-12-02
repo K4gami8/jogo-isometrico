@@ -10,6 +10,7 @@
 .bag-item{position:absolute;left:1px;top:1px;width:37px;height:37px;background-image:url('assets/ui/bag.png');background-repeat:no-repeat;pointer-events:none}
 .item-health{background-position:-29px -77px}.item-mana{background-position:-73px -77px}.item-mask{background-position:-73px -122px}.item-scroll{background-position:-119px -121px}.item-gift{background-position:-73px -165px}
 .item-count{position:absolute;right:2px;bottom:0;font:bold 11px Arial;color:#fff;text-shadow:1px 1px #002f36;pointer-events:none}
+.bag-item::after{content:'';position:absolute;right:0;bottom:0;width:15px;height:13px;background:#083b44}
 .skin-lower-tabs{position:absolute;left:16px;top:306px;width:285px;height:22px;display:flex;gap:3px;background:#1b4f52}
 .skin-bag-details{position:absolute;left:24px;top:331px;width:263px;height:129px;padding:10px;background:linear-gradient(#11434b,#092e36);color:#e4e8d4;font:12px Georgia;overflow:auto;border-radius:3px;border:1px solid #24717a}
 .skin-bag-details p{font:12px/1.5 Georgia;margin:6px 0}.skin-bag-details strong{color:#f2d397}
@@ -27,8 +28,11 @@
 .skin-character-derived{position:absolute;left:218px;top:283px;width:105px;height:190px;background:#124c50;display:flex;flex-direction:column;gap:7px;padding:3px 6px}.skin-character-derived span{background:#08414b;color:#f5e5c0;border:1px solid #64aca8;border-radius:2px;font:12px Georgia;padding:3px}
 .skin-character-notice{position:absolute;left:18px;right:18px;bottom:9px;height:30px;margin:0;font:11px/1.3 Georgia;color:#f2e5c1;background:#10494c;padding:4px}
 .skin-gear button{position:absolute;width:45px;height:35px;border:0;background:transparent;color:transparent;padding:0}.skin-gear button:hover{outline:1px solid #ffe4a6}
+.skin-character .skin-stat-row{height:24px;min-height:0}.skin-character .skin-stat-row dd{height:22px;gap:3px;margin:0}.skin-character .skin-stat-row dd button{width:19px;height:19px;min-width:19px;font:bold 15px/15px Arial;padding:0;background:linear-gradient(#e9ead5,#51998f);border:1px solid #99c1ad;border-radius:3px;color:#214c46}.skin-character .skin-stat-row dd span{width:37px;min-width:37px;line-height:16px;font-size:12px}
+.skin-character .skin-character-derived{left:198px;width:126px}.skin-character .skin-character-notice{height:39px;bottom:8px}.skin-character-preview{position:absolute;left:105px;top:72px;width:110px;height:150px;pointer-events:none}
 .mc-client .bottom-menu button>span.mc-menu-image{width:46px;height:42px;background-image:url('assets/ui/menu.png');background-size:530px 146px;background-repeat:no-repeat;border:0;border-radius:0;box-shadow:none;margin-bottom:0}
 .mc-client .bottom-menu button{min-width:60px}.mc-client .bottom-menu button>b{font-size:10px}
 @media(max-width:600px){.mc-client #inventory-panel.skin-bag{left:auto;right:max(4px,calc((100vw - 319px)/2));bottom:100px}.mc-client #attributes-panel.skin-character{left:auto;right:max(2px,calc((100vw - 338px)/2));bottom:100px}.mc-client .bottom-menu button{min-width:0}.mc-client .bottom-menu button>span.mc-menu-image{transform:scale(.85);margin-left:auto;margin-right:auto;width:42px}}
 @media(max-height:680px){.mc-client #inventory-panel.skin-bag{bottom:85px;transform:scale(.84);transform-origin:bottom right}.mc-client #attributes-panel.skin-character{bottom:85px;transform:scale(.9);transform-origin:bottom right}}
+.mc-client .bottom-menu button>span.mc-menu-image{height:34px}
 
