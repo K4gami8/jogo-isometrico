@@ -199,3 +199,27 @@
 .mc-client.is-battle .enemy-label em{display:none;}
 .mc-client.is-battle .enemy-label:disabled{opacity:.72;}
 @media(max-width:600px){.mc-client.is-battle .enemy-label,.mc-client.is-battle .enemy-label.sprite-label{width:60px!important;font-size:8px;}}
+
+/* Backpack shares the jade-and-gold window language of the character and skill book. */
+.mc-client #inventory-panel.game-window{border:2px solid #b59a62!important;border-radius:15px 5px 15px 5px!important;background:radial-gradient(ellipse at 20% 0%,#33726344,transparent 55%),repeating-linear-gradient(115deg,#fff1 0,#fff0 1px,#fff0 7px),linear-gradient(135deg,#174b43,#092e2b)!important;box-shadow:0 16px 34px #001a18bb,0 0 0 1px #16372c,inset 0 0 0 2px #433d24,inset 0 0 0 4px #c7ac5a33!important;}
+.mc-client #inventory-panel.game-window::after{background:#133e35;}
+.mc-client #inventory-panel.game-window .window-header{height:48px!important;min-height:48px!important;padding:0 10px 0 16px!important;align-items:center!important;border-bottom:2px solid #af945b!important;background:linear-gradient(90deg,#0b3b33,#377766 48%,#113e34)!important;box-shadow:inset 0 1px #f5dc8b80,inset 0 -3px #082b27,inset 0 -4px #d9c07a44!important;}
+.mc-client #inventory-panel.game-window .window-header::before{display:block;}
+.mc-client #inventory-panel.game-window .window-header h2{top:13px;max-width:calc(100% - 118px);padding:0;border:0!important;background:none!important;box-shadow:none!important;color:#f5deb0!important;font:700 20px/22px Georgia,serif!important;letter-spacing:1.3px!important;text-shadow:0 2px 1px #06261e;}
+.mc-client #inventory-panel.game-window .window-header h2::before,.mc-client #inventory-panel.game-window .window-header h2::after{display:inline-block;}
+.mc-client #inventory-panel.game-window .window-content{max-height:calc(var(--window-max-height,650px) - 52px);background:radial-gradient(ellipse at 50% 0%,#64917b13,transparent 55%);gap:9px;}
+.mc-client #inventory-panel.game-window .skin-bag-tabs button{height:31px;border-radius:7px 7px 3px 3px;font-size:12px;}
+.mc-client #inventory-panel.game-window .skin-bag-grid{border-color:#987f4f;border-radius:7px;background:#082c26;}
+.mc-client #inventory-panel.game-window .skin-slot{border:1px solid #72917a!important;border-radius:5px 2px 5px 2px!important;background:radial-gradient(ellipse at 50% 80%,#3f746533,transparent 80%),linear-gradient(#153c34,#092d29)!important;box-shadow:inset 0 0 0 1px #051f1a,inset 0 2px 6px #0009,0 1px #d7c17a22;}
+.mc-client #inventory-panel.game-window .skin-slot.has-item{border-color:#c2aa6e!important;background:radial-gradient(ellipse at center,#43756388,#123a31 80%)!important;}
+.mc-client #inventory-panel.game-window .skin-bag-details{border-color:#9c895c88;border-radius:7px 2px 7px 2px;background:linear-gradient(110deg,#092e28e8,#154338c9);}
+.mc-client #inventory-panel.game-window .skin-wallet span{background:#092e28;border-color:#8f805055;}
+.item-tooltip{position:fixed;z-index:100000;box-sizing:border-box;width:260px;max-width:calc(100vw - 16px);padding:11px 13px;border:1px solid #d0b477;border-radius:7px 2px 7px 2px;background:linear-gradient(135deg,#163d32f7,#071e1bf7);box-shadow:0 5px 20px #0009,inset 0 0 0 2px #a38a4222;color:#e6dfc4;pointer-events:none;font:12px/1.5 'Segoe UI',sans-serif;}
+.item-tooltip[hidden]{display:none!important;}.item-tooltip strong{font:700 14px Georgia,serif;color:#f3d797;}.item-tooltip p{margin:6px 0 0;}
+
+.mc-client .bag-item.item-ruby,.bag-drag-ghost .bag-item.item-ruby,.mc-client .bag-item.item-sapphire,.bag-drag-ghost .bag-item.item-sapphire,.mc-client .bag-item.item-emerald,.bag-drag-ghost .bag-item.item-emerald{position:absolute;box-sizing:border-box;left:50%;top:50%;width:40px;height:40px;margin:0;transform:translate(-50%,-50%);border:0!important;box-shadow:none;background-color:transparent!important;background-image:url('assets/ui/author/gem-atlas.png')!important;background-repeat:no-repeat;background-size:300% 100%;}
+.mc-client .bag-item.item-ruby,.bag-drag-ghost .bag-item.item-ruby{background-position:0% 0;}
+.mc-client .bag-item.item-sapphire,.bag-drag-ghost .bag-item.item-sapphire{background-position:50% 0;}
+.mc-client .bag-item.item-emerald,.bag-drag-ghost .bag-item.item-emerald{background-position:100% 0;}
+.socket-gem:not(.gem-none){width:32px;height:32px;flex-basis:32px;border:0;box-shadow:none;background-color:transparent;background-image:url('assets/ui/author/gem-atlas.png');background-repeat:no-repeat;background-size:300% 100%;}
+.socket-gem:not(.gem-none)::before{display:none;}.socket-gem.gem-ruby{background-position:0 0;}.socket-gem.gem-sapphire{background-position:50% 0;}.socket-gem.gem-emerald{background-position:100% 0;}

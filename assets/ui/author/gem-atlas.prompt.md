@@ -1,0 +1,6 @@
+# Gemas facetadas
+
+Arquivo: gem-atlas.png. Arte original gerada com a ferramenta integrada de imagens, fundo transparente e três células quadradas. Rubi, Safira e Esmeralda são usados na mochila e nos encaixes.
+
+Prompt:
+Create an original hand-painted fantasy RPG gemstone icon sprite atlas with EXACTLY THREE equal square cells in one horizontal row, 3:1 aspect ratio, transparent background in and around all three cells, NO frames, NO text, NO UI, NO letters, NO numbers. Cell 1 left: rich crimson RED RUBY, an elongated angular marquise crystal with clearly cut polished facets, diagonal bottom-left to top-right orientation. Cell 2 center: deep bright BLUE SAPPHIRE, same scale and elongated faceted silhouette, diagonal orientation. Cell 3 right: lush GREEN EMERALD, same scale and faceted silhouette, diagonal orientation. Each stone fills roughly 72 percent of its own square with clear transparent margin so it stays inside a 32px inventory icon. Painterly classic MMORPG item art with medium detail and readable large facets, internal color depth, one crisp small highlight; restrained metallic-free edges. No jewelry setting, no particle bursts, no star effects, no external glow, no background rectangle, no cast shadows, no surrounding props. Balanced detail that remains readable at 32x32 and attractive at 48x48. All three stones equal visual size and aligned.

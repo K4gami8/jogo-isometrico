@@ -2,6 +2,17 @@
   'use strict';
   const TABS=['1','2','3','4','5'],SLOTS=42;
   const ITEMS={health:{name:'Poção de vida',icon:'health'},mana:{name:'Poção de mana',icon:'mana'},mask:{name:'Máscara de teste',icon:'mask'},scroll:{name:'Pergaminho de teste',icon:'scroll'},gift:{name:'Caixa de teste',icon:'gift'},ruby:{name:'Rubi',icon:'ruby'},sapphire:{name:'Safira',icon:'sapphire'},emerald:{name:'Esmeralda',icon:'emerald'}};
+  const descriptions={
+    health:'Restaura até 60 pontos de vida do aventureiro, fora de combate. Use o botão Usar ou dê duplo clique.',
+    mana:'Frasco de mana. O uso desta poção ainda não está disponível.',
+    mask:'Máscara de teste. Ainda não concede atributos nem pode ser equipada.',
+    scroll:'Pergaminho de teste. Ainda não possui um efeito de uso.',
+    gift:'Caixa de teste. Ainda não pode ser aberta.',
+    ruby:'Runa permanente: aumenta o dano da habilidade em 50%. Arraste para um encaixe. Não é gasta ao atacar; retirar devolve à mochila.',
+    sapphire:'Runa permanente: a habilidade também atinge um inimigo lateral adjacente, respeitando a proteção da coluna. Arraste para um encaixe.',
+    emerald:'Runa permanente: repete a habilidade com 50% do dano, sem cobrar mana novamente. Arraste para um encaixe.'
+  };
+  for(const [type,description]of Object.entries(descriptions))ITEMS[type].description=description;
   function create(raw,potions=3){
     let locked=raw?.locked===true,activeTab=Number.isInteger(raw?.activeTab)&&raw.activeTab>=0&&raw.activeTab<(raw.version===1?6:TABS.length)?Math.min(raw.activeTab,4):0, items=[];
     const pages=TABS.map((name,i)=>({name:String(raw?.pages?.[i]?.name||name).slice(0,16),color:/^#[0-9a-f]{6}$/i.test(raw?.pages?.[i]?.color)?raw.pages[i].color:'#c49a53'}));

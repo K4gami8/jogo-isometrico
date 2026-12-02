@@ -78,3 +78,10 @@ test('one to ten enemies render and basic click works with quick cast disabled',
   $('enemy-target').events.click();assert.match($('turn-status').textContent,/Ajudante/);assert.equal($('battle-enemy-health').value,60);
  }
 });
+
+test('ranged magic stays anchored while a physical attack still approaches the target',()=>{
+ for(const action of ['skill-attack','physical-attack']){const a=boot(),$=a.$;a.tick();$('travel').events.click();a.tick(2);$('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);const before=[$('battle-hero').style.left,$('battle-hero').style.top];$(action).events.click();$('basic-attack').events.click();a.tick(8);const during=[$('battle-hero').style.left,$('battle-hero').style.top];if(action==='skill-attack')assert.deepEqual(during,before);else assert.notDeepEqual(during,before);}
+});
+test('five enemies form an ascending isometric diagonal and the parallel back file stays behind',()=>{
+ const a=boot({config:{enemyCount:10}}),$=a.$;a.tick();$('travel').events.click();a.tick(2);$('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);const front={x:parseFloat($('enemy-target').style.left),y:parseFloat($('enemy-target').style.top)},next={x:parseFloat($('enemy-back-target').style.left),y:parseFloat($('enemy-back-target').style.top)},back={x:parseFloat($('enemy-5-target').style.left),y:parseFloat($('enemy-5-target').style.top)};assert.ok(next.x>front.x&&next.y<front.y);assert.ok(back.x<front.x&&back.y<front.y);assert.equal($('enemy-5-target').disabled,true);
+});

@@ -44,7 +44,7 @@
     for(const editor of pageEditors){editor.name.disabled=settingsSave.disabled;editor.color.disabled=settingsSave.disabled;}
     for(let i=0;i<slots.length;i++){
       const b=slots[i],item=bag.items.find(v=>v.tab===tab&&v.slot===i);b.replaceChildren();b.draggable=false;b.classList.toggle('selected',Boolean(item&&selected===item.id));b.classList.toggle('has-item',Boolean(item));
-      b.setAttribute('aria-label',item?MCInventory.ITEMS[item.type].name+' · '+item.qty+' · espaço '+(i+1):'Espaço vazio '+(i+1));b.title=b.getAttribute('aria-label');
+      b.setAttribute('aria-label',item?MCInventory.ITEMS[item.type].name+' · '+item.qty+' · espaço '+(i+1):'Espaço vazio '+(i+1));if(item){b.dataset.itemType=item.type;b.title='';}else{delete b.dataset.itemType;b.title=b.getAttribute('aria-label');}
       if(item){b.append(el('i','bag-item item-'+item.type),el('span','item-count',String(item.qty)));}
     }
     const item=bag.items.find(i=>i.id===selected);

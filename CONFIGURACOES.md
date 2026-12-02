@@ -36,3 +36,7 @@ Arraste uma gema da mochila para um dos dois encaixes da habilidade. O item é t
 - Safira + Esmeralda: a segunda ativação também pode atingir um alvo lateral, com metade do dano.
 
 As recompensas monetárias permanecem por encontro; o progresso da missão usa a quantidade de inimigos do encontro.
+
+## Revisão 8.7
+
+A formação mantém cinco posições por fila, agora em duas diagonais isométricas paralelas. A proteção continua por coluna. Faísca arcana e outras magias são conjuradas sem deslocamento; ataques físicos continuam chegando ao alvo. Descrições de itens e runas ficam disponíveis ao passar o mouse ou focar o item pelo teclado. A mochila usa novamente o mesmo tema jade e ouro das outras janelas.

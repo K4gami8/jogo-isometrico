@@ -408,8 +408,8 @@
     const positions = {};
     if (battle) for (const unit of battle.units) {
       if(unit.side==='enemy'&&Number.isInteger(unit.lane)){
-        const step=Math.min(86,width*.07);
-        positions[unit.id]={x:width*.26+unit.lane*step-unit.rank*12,y:cy+radius*.03+(unit.lane-2)*8-unit.rank*135};
+        const dx=Math.min(48,width*.04),dy=Math.min(66,height*.075);
+        positions[unit.id]={x:width*.36+(unit.lane-2)*dx-unit.rank*70,y:height*.49-(unit.lane-2)*dy-unit.rank*34};
       }else{const direction=unit.side==='ally'?1:-1,depth=unit.rank===0?.27:.68;positions[unit.id]={x:cx+radius*depth*direction,y:cy+radius*depth*.43*direction};}
     }
     return { cx, cy, radius, positions };
@@ -435,7 +435,7 @@
     const positions = Object.fromEntries(Object.entries(a.positions).map(([id, p]) => [id, { ...p }]));
     const duration = attackDuration(), progress = animation ? Math.min(1, animation.elapsed / duration) : 0;
     const impact = animation && progress >= .5 && progress <= .66;
-    if (animation && !animation.splash&&!reducedMotion) positions[animation.actor] = IsoMovement.attackPosition(a.positions[animation.actor], a.positions[animation.target], progress);
+    if (animation && !animation.magic&&!animation.splash&&!reducedMotion) positions[animation.actor] = IsoMovement.attackPosition(a.positions[animation.actor], a.positions[animation.target], progress);
     if (animation && animation.magic && progress >= .43 && progress <= .65) {
       const from = positions[animation.actor], to = a.positions[animation.target];
       ctx.save(); ctx.strokeStyle = '#b9efff'; ctx.lineWidth = 3; ctx.shadowColor = '#64d2fa'; ctx.shadowBlur = 15;
@@ -457,7 +457,8 @@
         if (animation?.actor === unit.id&&!animation.splash) {
           const destination = a.positions[animation.target];
           facing = renderer?.direction(destination.x - base.x, destination.y - base.y) ?? facing;
-          if (progress < .43 || progress > .66) {
+          if(animation.magic){state=7;spriteProgress=Math.min(1,progress);}
+          else if (progress < .43 || progress > .66) {
             state = 2; spriteProgress = null;
             if (progress > .66) facing = renderer?.direction(base.x - destination.x, base.y - destination.y) ?? facing;
           } else { state = animation.magic ? 7 : 3; spriteProgress = (progress - .43) / .23; }
