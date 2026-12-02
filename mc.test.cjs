@@ -56,4 +56,9 @@ test('abas alternam sem sobreposição e visual cogumelo do ajudante é salvo',(
   $('helper-toggle').events.click();assert.equal($('inventory-panel').hidden,true);assert.equal($('helper-panel').hidden,false);
   $('helper-visual').value='mushroom';$('helper-visual').events.change();a.tick(50);assert.equal(a.saved().visuals.helper,'mushroom');
 });
+test('portal no cenário caminha até a saída e troca de mapa nos dois sentidos',()=>{
+  const app=boot(),$=app.$;app.tick(2);
+  $('portal-target').events.click();app.tick(180);assert.match($('scene-name').textContent,/Arredores/);assert.equal($('hero-health').value,120);
+  $('portal-target').events.click();app.tick(40);assert.match($('scene-name').textContent,/Vila/);assert.equal($('hero-health').value,120);
+});
 

@@ -46,6 +46,7 @@
     $('explore-legend').textContent=world.scene.safe?'Área segura · NPC e suprimentos':'Área de encontros · Cogumelos';
     $('scene-name').textContent=battle?'Arena de Xuất Vân':world.scene.name;
     $('guide-target').hidden=Boolean(battle)||!world.scene.safe;
+    $('portal-target').hidden=Boolean(battle);
     save();
   }
 
@@ -346,12 +347,18 @@
   function sceneActors() {
     const nav=world.scene.collision;
     const at=(x,y)=>{const c=MCWorld.nearest(nav,{x,y},15);return c?{x:(c.x+.5)*nav.cell,y:(c.y+.5)*nav.cell}:world.spawn();};
-    return world.scene.safe?[{id:'guide',name:'Guia de Xuất Vân',...at(275,1052),model:'guide'}]:
+    const actors=world.scene.safe?[{id:'guide',name:'Guia de Xuất Vân',...at(275,1052),model:'guide'}]:
       [[1780,900],[2050,1100],[1850,1250]].map(([x,y],i)=>({id:'mushroom-'+i,name:'Cogumelo rosa',...at(x,y),model:'mushroom'}));
+    actors.push({id:'portal',name:world.scene.safe?'Arredores de Xuất Vân':'Vila de Xuất Vân',...at(...(world.scene.safe?[1670,1370]:[2110,850]))});
+    return actors;
   }
   function drawWorld() {
     camera=world.camera(player,width,height);
     world.draw(ctx,camera,width,height); drawMarker();
+    const portal=sceneActors().find(unit=>unit.id==='portal'),gate=project(portal.x,portal.y);
+    $('portal-target').hidden=gate.x < -80 || gate.x > width+80 || gate.y < -80 || gate.y > height+80;
+    $('portal-target').style.left=gate.x+'px';$('portal-target').style.top=gate.y+'px';
+    $('portal-target').setAttribute('aria-label','Viajar para '+portal.name);$('portal-target').title='Caminhar até o portal: '+portal.name;
     if(world.scene.safe){const guide=sceneActors()[0],p=project(guide.x,guide.y);$('guide-target').style.left=p.x+'px';$('guide-target').style.top=(p.y+12*world.zoom)+'px';$('guide-target').style.width=128*world.zoom+'px';$('guide-target').style.height=150*world.zoom+'px';}
     const entities=sceneActors().map(unit=>({...unit,point:project(unit.x,unit.y)}));
     entities.push({id:'hero',name:'Aventureiro',point:project(player.x,player.y),model:characterVisuals.hero});
@@ -360,12 +367,17 @@
       const ally=unit.id==='hero'||unit.id==='helper',p=unit.point;
       const options={state:ally&&walking?2:0,facing:ally?walkFacing:0,time:clock,scale:world.zoom};
       if(ally)characterActor(unit.id,p,options,'#e9c786',1);
-      else {
+      else if(unit.id==='portal') {
+        const pulse=1+.06*Math.sin(clock*3);
+        ctx.save();ctx.translate(p.x,p.y);ctx.scale(pulse,pulse*.5);ctx.shadowColor='#63f5cf';ctx.shadowBlur=14;
+        ctx.fillStyle='#153f3b99';ctx.strokeStyle='#b8e5b4';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,0,42,30,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+        ctx.rotate(Math.PI/4);ctx.fillStyle='#b9f1c3';ctx.strokeStyle='#ffe5a2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-25,-9);ctx.lineTo(5,-9);ctx.lineTo(5,-23);ctx.lineTo(30,0);ctx.lineTo(5,23);ctx.lineTo(5,9);ctx.lineTo(-25,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+      } else {
         ctx.fillStyle='#10251855';ctx.beginPath();ctx.ellipse(p.x,p.y,18,7,0,0,Math.PI*2);ctx.fill();
         MCSprites.draw(ctx,unit.model,p,options);
       }
       ctx.textAlign='center';ctx.font='bold 12px "Segoe UI"';ctx.lineWidth=3;ctx.strokeStyle='#11251c';ctx.fillStyle=unit.id==='guide'?'#ffe8a0':ally?'#f4f5da':'#ffc9ba';
-      const top=p.y-(unit.model==='guide'?100:unit.model==='mushroom'?60:100)*world.zoom;
+      const top=p.y-(unit.id==='portal'?48:unit.model==='guide'?100:unit.model==='mushroom'?60:100)*world.zoom;
       ctx.strokeText(unit.name,p.x,top);ctx.fillText(unit.name,p.x,top);
       if(unit.id==='guide'){ctx.font='bold 25px sans-serif';ctx.fillStyle='#ffe56f';ctx.fillText(session.state.quest==='ready'?'?':'!',p.x,top-18);}
     }
@@ -475,7 +487,7 @@
       if (walking) walkFacing = MCSprites.direction(dx,dy,walkFacing);
       if(pendingInteraction && Math.hypot(player.x-pendingInteraction.x,player.y-pendingInteraction.y)<75) {
         const interact=pendingInteraction; pendingInteraction=null;world.stop();target=null;
-        if(interact.id==='guide')openGuide();else startEncounter();
+        if(interact.id==='guide')openGuide();else if(interact.id==='portal')travelToNextMap();else startEncounter();
       }
       if(!battle&&!world.scene.safe&&walking) {
         encounterDistance+=Math.hypot(dx,dy);
@@ -517,18 +529,20 @@
   function interactWith(actor){
     if(battle)return;
     closePanels();world.stop();target=null;marker=null;pendingInteraction=null;
-    if(Math.hypot(player.x-actor.x,player.y-actor.y)<75){if(actor.id==='guide')openGuide();else startEncounter();return;}
+    if(Math.hypot(player.x-actor.x,player.y-actor.y)<75){if(actor.id==='guide')openGuide();else if(actor.id==='portal')travelToNextMap();else startEncounter();return;}
     const next=world.destination(player,actor);
     if(!next){showLog(['Não há caminho livre até '+actor.name+'. Aproxime-se pelo caminho.']);return;}
     pendingInteraction=actor;target=next;marker={...next,time:clock};
     if(actor.id==='guide')showLog(['Caminhando até o Guia…']);
   }
   $('guide-target').addEventListener('click',()=>{if(world.scene.safe)interactWith(sceneActors()[0]);});
-  $('travel').addEventListener('click',()=>{
+  $('portal-target').addEventListener('click',()=>interactWith(sceneActors().find(unit=>unit.id==='portal')));
+  function travelToNextMap(){
     if(battle)return;closePanels();target=null;marker=null;pendingInteraction=null;encounterDistance=0;
     player=world.switchScene(world.scene.safe?'outskirts':'village');camera=world.camera(player,width,height);
     showLog([world.scene.name,world.scene.safe?'Converse com o Guia para descansar ou receber uma missão.':'Clique em um cogumelo para enfrentá-lo. Caminhar também pode gerar encontros.']);resources();
-  });
+  }
+  $('travel').addEventListener('click',travelToNextMap);
   $('talk-guide').addEventListener('click',()=>{
     if(battle)return;
     if(!world.scene.safe){showLog(['O Guia está na vila. Use Voltar à vila.']);return;}

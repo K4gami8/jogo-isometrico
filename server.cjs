@@ -4,7 +4,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const types = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const allowed = new Set(['index.html', 'style.css', 'game.js', 'movement.js', 'combat.js', 'sprites.js', 'sw.js', 'icon.svg', 'manifest.webmanifest', 'assets/mc-test/manifest.js', 'assets/mc-test/male.png', 'assets/mc-test/female.png', 'assets/mc-test/male.json', 'assets/mc-test/female.json']);
-for (const file of ['mc-inventory.js','mc-skin-ui.js','mc-skin-ui.css','assets/ui/menu.png','assets/ui/bag.png','assets/ui/character.png','mc-original-ui.js','mc-original-ui.css','mc.html','mc.css','mc-world.js','mc-session.js','mc-game.js','assets/mc-world/scenes.js','assets/mc-world/sprites.js','assets/mc-world/village.jpg','assets/mc-world/outskirts.jpg','assets/mc-test/mushroom.png','assets/mc-test/guide.png']) allowed.add(file);
+for (const file of ['mc-redesign.js','mc-redesign.css','mc-inventory.js','mc-skin-ui.js','mc-skin-ui.css','assets/ui/menu.png','assets/ui/bag.png','assets/ui/character.png','mc-original-ui.js','mc-original-ui.css','mc.html','mc.css','mc-world.js','mc-session.js','mc-game.js','assets/mc-world/scenes.js','assets/mc-world/sprites.js','assets/mc-world/village.jpg','assets/mc-world/outskirts.jpg','assets/mc-test/mushroom.png','assets/mc-test/guide.png']) allowed.add(file);
+for(const name of ['quests','bag','return','helper','skills','character'])allowed.add('assets/ui/author/'+name+'.png');
 http.createServer((req, res) => {
   const file = new URL(req.url, 'http://localhost').pathname.slice(1) || 'index.html';
   if (!allowed.has(file)) { res.writeHead(404); res.end('Not found'); return; }
