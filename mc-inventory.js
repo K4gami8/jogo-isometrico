@@ -8,9 +8,9 @@
     mask:'Máscara de teste. Ainda não concede atributos nem pode ser equipada.',
     scroll:'Pergaminho de teste. Ainda não possui um efeito de uso.',
     gift:'Caixa de teste. Ainda não pode ser aberta.',
-    ruby:'Runa permanente: aumenta o dano da habilidade em 50%. Arraste para um encaixe. Não é gasta ao atacar; retirar devolve à mochila.',
-    sapphire:'Runa permanente: a habilidade também atinge um inimigo lateral adjacente, respeitando a proteção da coluna. Arraste para um encaixe.',
-    emerald:'Runa permanente: repete a habilidade com 50% do dano, sem cobrar mana novamente. Arraste para um encaixe.'
+    ruby:'Aumenta o dano da habilidade em 50%. Combina com os efeitos de outras gemas.',
+    sapphire:'A habilidade também atinge um inimigo lateral adjacente, respeitando a proteção da coluna. Combina com dano extra e repetição.',
+    emerald:'Repete a habilidade com 50% do dano, sem cobrar mana novamente. A repetição mantém os efeitos das outras gemas.'
   };
   for(const [type,description]of Object.entries(descriptions))ITEMS[type].description=description;
   function create(raw,potions=3){

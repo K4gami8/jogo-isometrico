@@ -11,7 +11,7 @@
   const bag = globalThis.MCInventory?.create(session.raw?.inventory,session.state.potions);
   if (session.raw?.scene) world.switchScene(session.raw.scene);
   const characterVisuals = { hero: 'male', helper: 'female', enemy: 'mushroom', 'enemy-back': 'mushroom' };
-  let walking = false, walkFacing = 0;
+  let walking = false, walkFacing = 0, hoveredEnemy = null;
   const helperConfig = { enabled: true, formation: 'front' }, statControls = [];
   const actorLabels = { hero: ['battle-hero', 'battle-hero-health', 'battle-hero-text'], helper: ['battle-helper', 'battle-helper-health', 'battle-helper-text'], enemy: ['enemy-target', 'battle-enemy-health', 'battle-enemy-text'], 'enemy-back': ['enemy-back-target', 'battle-enemy-back-health', 'battle-enemy-back-text'] };
   for(let i=2;i<10;i++){
@@ -152,6 +152,7 @@
     $('cancel-target').hidden = !pendingSkill;
     $('skill-description').textContent = active && !resolving ? 'Clique no inimigo: ataque básico · 2: Golpe poderoso · 3: Faísca arcana.' : '';
     $('skill-description').hidden = !active || resolving;
+    $('battle-flee').hidden=!active; $('battle-flee').disabled=resolving;
     $('battle-continue').hidden = active || resolving;
     $('battle-continue').textContent = battle.status === 'defeat' || hero.hp <= 0 ? 'Retornar ao centro →' : 'Continuar explorando →';
     resources();
@@ -207,12 +208,12 @@
   $('physical-attack').addEventListener('click', () => chooseSkill('physical'));
   $('skill-attack').addEventListener('click', () => chooseSkill('skill'));
   $('cancel-target').addEventListener('click', () => { pendingSkill = null; renderBattle(); });
-  function finishBattle() {
-    if (!battle || busy() || battle.status === 'active') return;
-    const defeated = battle.status === 'defeat' || hero.hp <= 0;
-    const reward=defeated?'Seu grupo se recuperou na vila.':session.victory(battle.units.filter(u=>u.side==='enemy').length);
+  function finishBattle(fled=false) {
+    if (!battle || busy() || (battle.status === 'active'&&!fled)) return;
+    const defeated = !fled&&(battle.status === 'defeat' || hero.hp <= 0);
+    const reward=fled?'Você fugiu da luta. Nenhuma recompensa recebida.':defeated?'Seu grupo se recuperou na vila.':session.victory(battle.units.filter(u=>u.side==='enemy').length);
     if (defeated) { rules.recover(hero); rules.recover(helper); player = world.switchScene('village'); camera = { ...player }; }
-    battle = null; animation = null; queue = []; floats = []; pendingSkill = null;
+    battle = null; animation = null; queue = []; floats = []; pendingSkill = null; hoveredEnemy=null;
     encounters.distance = 0; encounters.grace = 3;
     $('game-shell').classList.remove('is-battle');
     for (const id of ['turn-banner', 'combat-labels', 'battle-actions']) $(id).hidden = true;
@@ -222,7 +223,8 @@
     showLog([reward, 'Converse com o Guia na vila para descansar e receber missões.']);
     battleExitAge=0;resources(); canvas.focus();
   }
-  $('battle-continue').addEventListener('click',finishBattle);
+  $('battle-continue').addEventListener('click',()=>finishBattle());
+  $('battle-flee').addEventListener('click',()=>{if(battle?.status==='active'&&!busy())finishBattle(true);});
   function rest() {
     if (battle) return;
     target = null; marker = null; pendingInteraction=null; world.stop(); player = world.switchScene('village'); camera = { ...player };
@@ -392,7 +394,7 @@
         ctx.rotate(Math.PI/4);ctx.fillStyle='#b9f1c3';ctx.strokeStyle='#ffe5a2';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-25,-9);ctx.lineTo(5,-9);ctx.lineTo(5,-23);ctx.lineTo(30,0);ctx.lineTo(5,23);ctx.lineTo(5,9);ctx.lineTo(-25,9);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
       } else {
         ctx.fillStyle='#10251855';ctx.beginPath();ctx.ellipse(p.x,p.y,18,7,0,0,Math.PI*2);ctx.fill();
-        MCSprites.draw(ctx,unit.model,p,options);
+        ctx.save();if(unit.id===hoveredEnemy)ctx.filter='drop-shadow(2px 0 0 #fff1a3) drop-shadow(-2px 0 0 #fff1a3) drop-shadow(0 2px 0 #fff1a3) drop-shadow(0 -2px 0 #fff1a3)';MCSprites.draw(ctx,unit.model,p,options);ctx.restore();
       }
       ctx.textAlign='center';ctx.font='bold 12px "Segoe UI"';ctx.lineWidth=3;ctx.strokeStyle='#11251c';ctx.fillStyle=unit.id==='guide'?'#ffe8a0':ally?'#f4f5da':'#ffc9ba';
       const top=p.y-(unit.id==='portal'?48:unit.model==='guide'?100:unit.model==='mushroom'?60:100)*world.zoom;
@@ -408,9 +410,9 @@
     const positions = {};
     if (battle) for (const unit of battle.units) {
       if(unit.side==='enemy'&&Number.isInteger(unit.lane)){
-        const dx=Math.min(48,width*.04),dy=Math.min(66,height*.075);
-        positions[unit.id]={x:width*.36+(unit.lane-2)*dx-unit.rank*70,y:height*.49-(unit.lane-2)*dy-unit.rank*34};
-      }else{const direction=unit.side==='ally'?1:-1,depth=unit.rank===0?.27:.68;positions[unit.id]={x:cx+radius*depth*direction,y:cy+radius*depth*.43*direction};}
+        const dx=Math.min(55,width*.046),dy=Math.min(70,height*.078);
+        positions[unit.id]={x:width*.36+(unit.lane-2)*dx-unit.rank*80,y:height*.49-(unit.lane-2)*dy-unit.rank*30};
+      }else{const direction=unit.side==='ally'?1:-1,depth=unit.rank===0?.29:.48;positions[unit.id]={x:cx+radius*depth*direction,y:cy+radius*depth*.43*direction};}
     }
     return { cx, cy, radius, positions };
   }
@@ -463,8 +465,9 @@
             if (progress > .66) facing = renderer?.direction(base.x - destination.x, base.y - destination.y) ?? facing;
           } else { state = animation.magic ? 7 : 3; spriteProgress = (progress - .43) / .23; }
         }
+        ctx.save();if(unit.side==='enemy'&&hoveredEnemy===unit.id&&visualHp[unit.id]>0)ctx.filter='drop-shadow(2px 0 0 #fff1a3) drop-shadow(-2px 0 0 #fff1a3) drop-shadow(0 2px 0 #fff1a3) drop-shadow(0 -2px 0 #fff1a3)';
         const spriteDrawn = characterActor(unit.id, p, { state, facing, time: animation?.actor === unit.id ? animation.elapsed : clock, progress: spriteProgress, hit, scale: width < 560 ? .8 : 1 }, colors[unit.id], width < 560 ? .95 : 1.18);
-        $(actorLabels[unit.id][0]).classList.toggle('sprite-label', spriteDrawn);
+        ctx.restore();$(actorLabels[unit.id][0]).classList.toggle('sprite-label', spriteDrawn);
       } else rectangleActor(p, colors[unit.id], width < 560 ? .95 : 1.18, hit, visualHp[unit.id] <= 0);
       const label = $(actorLabels[unit.id][0]);
       label.style.left = p.x + 'px'; label.style.top = p.y + 'px';
@@ -521,6 +524,9 @@
     if (battle) drawArena(); else drawWorld();
     requestAnimationFrame(frame);
   }
+  for(const [id,ids]of Object.entries(actorLabels))if(id.startsWith('enemy')){const label=$(ids[0]);label.addEventListener('pointerenter',()=>hoveredEnemy=id);label.addEventListener('pointerleave',()=>hoveredEnemy=null);}
+  canvas.addEventListener('pointermove',event=>{if(battle)return;const bounds=canvas.getBoundingClientRect(),p=world.unproject({x:event.clientX-bounds.left,y:event.clientY-bounds.top},camera,width,height);hoveredEnemy=sceneActors().find(u=>u.model==='mushroom'&&Math.hypot(p.x-u.x,p.y-(u.y-35))<45)?.id||null;});
+  canvas.addEventListener('pointerleave',()=>hoveredEnemy=null);
   canvas.addEventListener('pointerdown', event => {
     if (event.button !== 0 || battle) return;
     closePanels();
@@ -582,7 +588,7 @@
   $('heal-party').addEventListener('click',()=>{if(battle)return;rules.recover(hero);rules.recover(helper);$('guide-text').textContent='Todo o grupo recuperou vida e mana.';resources();});
   window.addEventListener('pagehide',save);
   globalThis.MCClient={hero,helper,bag,progress:session.state,canEdit:()=>!battle,refresh:resources,getSkillsOwner:()=>skillsOwner,
-    socketGem(id,slot,gem,ownerId){if(battle||!bag||![0,1].includes(slot)||!rules.GEMS[gem])return false;const owner=ownerId==='hero'?hero:ownerId==='helper'?helper:skillsOwner;const entry=rules.skillBook(owner)[id];if(!entry)return false;const old=entry[slot===0?'gem':'gem2']||'none';if(!bag.exchangeGem(gem,old))return false;rules.setGem(owner,id,gem,slot);resources();return true;},
+    socketGem(id,slot,gem,ownerId){if(battle||!bag||![0,1].includes(slot)||!rules.GEMS[gem])return false;const owner=ownerId==='hero'?hero:ownerId==='helper'?helper:skillsOwner;const entry=rules.skillBook(owner)[id];if(!entry||(gem!=='none'&&entry[slot===0?'gem2':'gem']===gem))return false;const old=entry[slot===0?'gem':'gem2']||'none';if(!bag.exchangeGem(gem,old))return false;rules.setGem(owner,id,gem,slot);resources();return true;},
     applyConfig(patch){if(battle||!globalThis.MCServerConfig)return false;const before=[rules.derived(hero.stats),rules.derived(helper.stats)];const persisted=globalThis.MCServerConfig.update(patch);[hero,helper].forEach((u,i)=>{const v=rules.derived(u.stats);u.hp=Math.max(u.hp>0?1:0,Math.min(v.maxHp,u.hp+v.maxHp-before[i].maxHp));u.mana=Math.max(0,Math.min(v.maxMana,u.mana+v.maxMana-before[i].maxMana));});resources();return persisted;},
     commitInventory(){if(battle||!bag)return;session.state.potions=bag.count('health');resources();},
     useInventoryItem(id){if(battle||!bag||bag.locked)return;const item=bag.items.find(i=>i.id===id);if(item?.type==='health'){showLog([session.potion()]);resources();}}

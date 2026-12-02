@@ -26,9 +26,9 @@ function boot(options={}){
   const elements=new Map(),ctx=new Proxy({},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});let frame,data=null;
   function element(id){if(options.omitDerived&&id==='derived-stats')return null;if(!elements.has(id))elements.set(id,{hidden:!['game','game-shell'].includes(id),checked:true,value:'',style:{},events:{},classList:{add(){},remove(){},toggle(){}},addEventListener(k,v){this.events[k]=v;},setAttribute(){},focus(){},append(){},replaceChildren(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:1280,height:800})});return elements.get(id);}
   const math=Object.create(Math);math.random=()=>0;
-  const sandbox={MCServerConfig:options.config?{state:options.config}:undefined,Math:math,IsoCombat:rules,IsoMovement:require('./movement.js'),MCWorld:nav,MCScenes,MCSession:session,MCSprites:{draw:()=>true,direction:()=>0},
+  const sandbox={MCServerConfig:options.config?{state:options.config}:undefined,Math:math,MCInventory:require('./mc-inventory.js'),IsoCombat:rules,IsoMovement:require('./movement.js'),MCWorld:nav,MCScenes,MCSession:session,MCSprites:{draw:()=>true,direction:()=>0},
     localStorage:{getItem:()=>data,setItem:(_,v)=>data=v},document:{getElementById:element,createElement:()=>element(Symbol()),addEventListener(){}},window:{matchMedia:()=>({matches:false}),addEventListener(){},devicePixelRatio:1},navigator:{},ResizeObserver:class{observe(){}},requestAnimationFrame:f=>frame=f,console};
-  vm.runInNewContext(fs.readFileSync('mc-game.js','utf8'),sandbox);let time=0;return{$:element,tick:(n=1)=>{for(let i=0;i<n;i++){time+=50;frame(time);}},saved:()=>JSON.parse(data)};
+  vm.runInNewContext(fs.readFileSync('mc-game.js','utf8'),sandbox);let time=0;return{api:sandbox.MCClient,$:element,tick:(n=1)=>{for(let i=0;i<n;i++){time+=50;frame(time);}},saved:()=>JSON.parse(data)};
 }
 test('modern client walks to original NPC, accepts a quest, plans both actions before fighting and saves rewards',()=>{
   const a=boot(),$=a.$;a.tick();$('talk-guide').events.click();a.tick(120);assert.equal($('guide-dialog').hidden,false);
@@ -84,4 +84,16 @@ test('ranged magic stays anchored while a physical attack still approaches the t
 });
 test('five enemies form an ascending isometric diagonal and the parallel back file stays behind',()=>{
  const a=boot({config:{enemyCount:10}}),$=a.$;a.tick();$('travel').events.click();a.tick(2);$('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);const front={x:parseFloat($('enemy-target').style.left),y:parseFloat($('enemy-target').style.top)},next={x:parseFloat($('enemy-back-target').style.left),y:parseFloat($('enemy-back-target').style.top)},back={x:parseFloat($('enemy-5-target').style.left),y:parseFloat($('enemy-5-target').style.top)};assert.ok(next.x>front.x&&next.y<front.y);assert.ok(back.x<front.x&&back.y<front.y);assert.equal($('enemy-5-target').disabled,true);
+});
+
+test('flee leaves combat without rewards and is blocked during attack resolution',()=>{
+ const a=boot({config:{autoEndCombat:false}}),$=a.$;a.tick();$('travel').events.click();a.tick(2);$('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);
+ const money=a.api.progress.gold,hp=a.api.hero.hp,mana=a.api.hero.mana;
+ $('battle-flee').events.click();assert.equal($('battle-actions').hidden,true);assert.equal(a.api.progress.gold,money);assert.equal(a.api.progress.xp,0);assert.equal(a.api.hero.hp,hp);assert.equal(a.api.hero.mana,mana);$('battle-continue').events.click();assert.equal(a.api.progress.gold,money);
+ $('game').events.pointerdown({button:0,clientX:330,clientY:400});a.tick(120);$('physical-attack').events.click();$('physical-attack').events.click();assert.equal($('battle-flee').disabled,true);$('battle-flee').events.click();assert.equal($('battle-actions').hidden,false);
+});
+test('duplicate socket rejection keeps the bag and skill unchanged, while different gems combine',()=>{
+ const a=boot(),owner=a.api.hero;assert.equal(a.api.bag.add('ruby',3),true);assert.equal(a.api.bag.add('sapphire'),true);
+ assert.equal(a.api.socketGem('physical',0,'ruby','hero'),true);const before=JSON.stringify(a.api.bag.snapshot());assert.equal(a.api.socketGem('physical',1,'ruby','hero'),false);assert.equal(JSON.stringify(a.api.bag.snapshot()),before);assert.equal(owner.skillbook.physical.gem2,'none');
+ assert.equal(a.api.socketGem('physical',1,'sapphire','hero'),true);assert.equal(rules.skills(owner)[1].damage,36);assert.equal(rules.skills(owner)[1].splash,true);
 });

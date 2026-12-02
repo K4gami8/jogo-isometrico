@@ -40,3 +40,6 @@ As recompensas monetárias permanecem por encontro; o progresso da missão usa a
 ## Revisão 8.7
 
 A formação mantém cinco posições por fila, agora em duas diagonais isométricas paralelas. A proteção continua por coluna. Faísca arcana e outras magias são conjuradas sem deslocamento; ataques físicos continuam chegando ao alvo. Descrições de itens e runas ficam disponíveis ao passar o mouse ou focar o item pelo teclado. A mochila usa novamente o mesmo tema jade e ouro das outras janelas.
+
+### Revisão 8.8.0
+Inimigos recebem contorno ao passar o mouse, formação com mais espaço e aliados próximos. Fugir durante a escolha encerra a luta sem recompensas; fica bloqueado durante os ataques. Cada habilidade aceita duas gemas diferentes, combinando dano, área e repetição. Personagem usa uma grade de equipamentos com silhuetas e atributos ao lado dos valores derivados.

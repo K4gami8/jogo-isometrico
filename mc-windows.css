@@ -223,3 +223,28 @@
 .mc-client .bag-item.item-emerald,.bag-drag-ghost .bag-item.item-emerald{background-position:100% 0;}
 .socket-gem:not(.gem-none){width:32px;height:32px;flex-basis:32px;border:0;box-shadow:none;background-color:transparent;background-image:url('assets/ui/author/gem-atlas.png');background-repeat:no-repeat;background-size:300% 100%;}
 .socket-gem:not(.gem-none)::before{display:none;}.socket-gem.gem-ruby{background-position:0 0;}.socket-gem.gem-sapphire{background-position:50% 0;}.socket-gem.gem-emerald{background-position:100% 0;}
+
+/* Compact character sheet: centered equipment rack and paired stat columns. */
+.mc-client #attributes-panel.game-window .skin-gear{grid-template-columns:repeat(5,var(--item-slot-size));grid-template-rows:repeat(5,var(--item-slot-size));justify-content:center;gap:7px;}
+.mc-client #attributes-panel.game-window .skin-gear .equipment-slot{grid-column:var(--gear-column)!important;grid-row:var(--gear-row)!important;display:grid;place-items:center;overflow:hidden;}
+.equipment-slot svg{width:29px;height:29px;fill:#90a78d;opacity:.52;filter:drop-shadow(0 1px 1px #000);}
+.equipment-slot:hover svg{opacity:.9;fill:#e9d194;}
+.equipment-caption{margin:0 0 8px;color:#dbc38b;font:12px Georgia,serif;}
+.character-stat-columns{display:grid;grid-template-columns:minmax(155px,.9fr) minmax(0,1.1fr);gap:10px;align-items:start;}
+.character-stat-columns>section{min-width:0;}
+.mc-client #attributes-panel .character-stat-section h3{font-size:14px;margin:0 0 8px;}
+.mc-client #attributes-panel .skin-stat-row{height:auto;min-height:48px;display:grid;gap:4px;padding:5px!important;}
+.mc-client #attributes-panel .skin-stat-row dt{font-size:11px;}
+.mc-client #attributes-panel .skin-stat-row dd{justify-content:flex-end;gap:4px;}
+.mc-client #attributes-panel .skin-stat-row dd span{width:32px;min-width:32px;padding:0;}
+.mc-client #attributes-panel .skin-stat-row dd button{width:23px;min-width:23px;}
+.character-stat-columns .subattributes{border-top:0;padding-top:0;}
+.character-stat-columns .subattribute-group{margin:0 0 6px;padding:6px;}
+.character-stat-columns .subattribute-group summary{font-size:11px;}
+.character-stat-columns .subattribute-group dl{gap:4px;}
+.character-stat-columns .subattribute-group dt,.character-stat-columns .subattribute-group dd{font-size:10px!important;}
+.character-stat-columns .subattributes>.section-help{display:none;}
+.item-tooltip footer{border-top:1px solid #a68c5155;margin-top:8px;padding-top:6px;color:#c7bd96;font-size:11px;}
+#battle-flee{grid-column:1/-1;padding:8px 12px;border:1px solid #a98d59;border-radius:4px;background:linear-gradient(#425a40,#203c30);color:#f0dbab;font:12px Georgia,serif;cursor:pointer;}
+#battle-flee:disabled{opacity:.45;cursor:default;}
+@media(max-width:380px){.character-stat-columns{grid-template-columns:minmax(120px,.9fr) minmax(0,1.1fr);gap:6px;}.mc-client #attributes-panel.game-window .skin-gear{gap:4px;}.character-paper{padding:6px!important;}}

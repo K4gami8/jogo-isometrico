@@ -153,3 +153,12 @@ test('emerald repeats at half damage, ruby boosts by fifty percent and runes rem
 test('sapphire and emerald combine while spending mana only once',()=>{
  const hero=C.createHero(),foes=C.createEnemies(()=>0,5,true);hero.stats.agility=99;C.setGem(hero,'physical','sapphire',0);C.setGem(hero,'physical','emerald',1);const battle=C.startBattle(hero,foes);C.act(battle,'physical',foes[2].id);const hits=battle.events.filter(e=>e.actor==='hero');assert.deepEqual(hits.map(e=>e.damage),[24,24,12,12]);assert.equal(hero.mana,52);
 });
+
+test('all different rune pairs combine in either socket order and same runes are rejected',()=>{
+ for(const [a,b]of [['ruby','sapphire'],['ruby','emerald'],['sapphire','emerald']])for(const pair of [[a,b],[b,a]]){
+  const hero=C.createHero(),foes=C.createEnemies(()=>0,5,true);hero.stats.agility=99;
+  C.setGem(hero,'physical',pair[0],0);assert.equal(C.setGem(hero,'physical',pair[0],1),false);assert.equal(C.setGem(hero,'physical',pair[1],1),true);
+  const battle=C.startBattle(hero,foes);C.act(battle,'physical',foes[2].id);const hits=battle.events.filter(e=>e.actor==='hero');
+  assert.deepEqual(hits.map(e=>e.damage),pair.includes('ruby')?(pair.includes('emerald')?[36,18]:[36,36]):[24,24,12,12]);assert.equal(hero.mana,52);
+ }
+});

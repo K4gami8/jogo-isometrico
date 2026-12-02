@@ -23,6 +23,7 @@
   function setGem(unit, id, gem,slot=0) {
     const entry = skillBook(unit)[id];
     if (!entry || !Object.hasOwn(GEMS, gem)||![0,1].includes(slot)) return false;
+    if(gem!=='none'&&entry[slot===0?'gem2':'gem']===gem)return false;
     entry[slot===0?'gem':'gem2'] = gem; return true;
   }
   function subattributes(stats,config=root.MCServerConfig?.state){
