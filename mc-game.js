@@ -64,7 +64,8 @@
     $('hero-mana').textContent = hero.mana + ' / ' + values.maxMana;
     $('hero-health').max = values.maxHp; $('hero-health').value = hp;
     $('hero-mana-bar').max = values.maxMana; $('hero-mana-bar').value = hero.mana;
-    $('derived-stats').textContent = 'Dano físico: ' + values.physical + ' · Dano mágico: ' + values.magic + ' · Velocidade: ' + values.speed;
+    const legacyDerived = $('derived-stats');
+    if(legacyDerived) legacyDerived.textContent = 'Dano físico: ' + values.physical + ' · Dano mágico: ' + values.magic + ' · Velocidade: ' + values.speed;
     $('helper-hud').hidden = !helperConfig.enabled;
     $('helper-hud-title').textContent = 'Ajudante · ' + (helperConfig.formation === 'front' ? 'À frente' : 'Atrás');
     $('helper-health').max = helperValues.maxHp; $('helper-health').value = battle && battle.helper ? visualHp.helper : helper.hp;
