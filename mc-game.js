@@ -12,8 +12,8 @@
   if (session.raw?.scene) world.switchScene(session.raw.scene);
   const characterVisuals = { hero: 'male', helper: 'female', enemy: 'mushroom', 'enemy-back': 'mushroom' };
   const visualChoices = {
-    hero: ['male', 'female', 'atirador-arcano', 'rectangle'],
-    helper: ['male', 'female', 'mushroom', 'rectangle']
+    hero: ['male', 'female', 'atirador-arcano', 'atiradora-arcana', 'rectangle'],
+    helper: ['male', 'female', 'mushroom', 'atirador-arcano', 'atiradora-arcana', 'rectangle']
   };
   let walking = false, walkFacing = 0, hoveredEnemy = null;
   const helperConfig = { enabled: true, formation: 'front' }, statControls = [];

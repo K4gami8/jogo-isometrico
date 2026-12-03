@@ -103,33 +103,38 @@ test('walking keeps both windows open and equipment survives reload without affe
  a.api.bag.grantStarter();const item=a.api.bag.items.find(i=>i.type==='starter_sword'),before=JSON.stringify(a.api.hero.stats);assert.equal(a.api.equipInventoryItem(item.id,'Arma 1'),true);assert.equal(a.saved().inventory.equipped['Arma 1'],'starter_sword');assert.equal(JSON.stringify(a.api.hero.stats),before);assert.equal(a.api.unequipItem('Arma 1'),true);assert.equal(a.api.bag.count('starter_sword'),1);
 });
 
-test('Atirador Arcano saves immediately and uses its sprites for walking and magic after reload', () => {
-  const visual = 'atirador-arcano';
-  const original = boot();
-  original.$('hero-visual').value = visual;
-  original.$('hero-visual').events.change();
-  assert.equal(original.saved().visuals.hero, visual);
-  assert.equal(original.saved().visuals.helper, 'female');
+for (const visual of ['atirador-arcano', 'atiradora-arcana']) {
+  test(visual + ' persists and uses its walking and magic sprites after reload', () => {
+    const original = boot();
+    original.$('hero-visual').value = visual;
+    original.$('hero-visual').events.change();
+    assert.equal(original.saved().visuals.hero, visual);
+    const helperVisual = visual === 'atirador-arcano' ? 'atiradora-arcana' : 'atirador-arcano';
+    original.$('helper-visual').value = helperVisual;
+    original.$('helper-visual').events.change();
+    assert.equal(original.saved().visuals.helper, helperVisual);
 
-  const states = new Set();
-  const app = boot({
-    saved: original.saved(),
-    draw(_ctx, model, _point, options) {
-      if (model === visual) states.add(options.state);
-      return true;
-    }
+    const states = new Set();
+    const app = boot({
+      saved: original.saved(),
+      draw(_ctx, model, _point, options) {
+        if (model === visual) states.add(options.state);
+        return true;
+      }
+    });
+    const $ = app.$;
+    assert.equal($('hero-visual').value, visual);
+    assert.equal($('helper-visual').value, helperVisual);
+    app.tick();
+    assert.ok(states.has(0), 'idle uses the selected model');
+    $('travel').events.click();
+    app.tick(2);
+    $('game').events.pointerdown({button:0,clientX:330,clientY:400});
+    app.tick(120);
+    assert.ok(states.has(2), 'walking uses the selected model');
+    $('skill-attack').events.click();
+    $('basic-attack').events.click();
+    app.tick(100);
+    assert.ok(states.has(7), 'casting uses the selected model');
   });
-  const $ = app.$;
-  assert.equal($('hero-visual').value, visual);
-  app.tick();
-  assert.ok(states.has(0), 'idle uses the selected model');
-  $('travel').events.click();
-  app.tick(2);
-  $('game').events.pointerdown({button:0,clientX:330,clientY:400});
-  app.tick(120);
-  assert.ok(states.has(2), 'walking uses the selected model');
-  $('skill-attack').events.click();
-  $('basic-attack').events.click();
-  app.tick(100);
-  assert.ok(states.has(7), 'casting uses the selected model');
-});
+}
