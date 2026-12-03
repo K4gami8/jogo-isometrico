@@ -1,8 +1,13 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const fs = require('node:fs'), vm = require('node:vm');
-function renderer(loaded = true) {
-  const sandbox = { console, Image: class { set src(value) { this.source = value; if (loaded) this.onload(); } } };
+function renderer(loaded = true, reducedMotion = false) {
+  const sandbox = {
+    console,
+    matchMedia: () => ({ matches: reducedMotion }),
+    Image: class { set src(value) { this.source = value; if (loaded) this.onload(); } }
+  };
   vm.runInNewContext(fs.readFileSync('assets/mc-test/manifest.js', 'utf8'), sandbox);
+  vm.runInNewContext(fs.readFileSync('assets/mc-test/atirador-arcano.manifest.js', 'utf8'), sandbox);
   vm.runInNewContext(fs.readFileSync('sprites.js', 'utf8'), sandbox);
   return { api: sandbox.MCSprites, data: sandbox.MCSpriteData };
 }
@@ -43,3 +48,36 @@ test('cogumelo usa idle ao deslocar, preservando ataques',()=>{
  for(const state of [1,2]){sandbox.MCSprites.draw(ctx,'mushroom',{x:0,y:0},{state,time:.3});assert.deepEqual(args.slice(1),idle);}
 });
 
+test('arcanos respiram em todas as direções com os pés fixos e respeitam movimento reduzido', () => {
+  const { api, data } = renderer();
+  const reduced = renderer(true, true).api;
+  const point = { x: 100, y: 200 }, scale = .8;
+  function draw(spriteRenderer, name, options) {
+    const slices = [];
+    const ctx = { save() {}, restore() {}, drawImage(...args) { slices.push(args.slice(1)); } };
+    assert.equal(spriteRenderer.draw(ctx, name, point, { scale, ...options }), true);
+    return slices;
+  }
+  for (const name of ['atirador-arcano', 'atiradora-arcana']) {
+    const quarter = data[name].idleCycle / 4;
+    for (let facing = 0; facing < 8; facing++) {
+      const rest = draw(api, name, { facing, time: 0 });
+      const inhale = draw(api, name, { facing, time: quarter });
+      const exhale = draw(api, name, { facing, time: 3 * quarter });
+      assert.equal(rest.length, 3);
+      assert.ok(inhale[0][5] < rest[0][5] && exhale[0][5] > rest[0][5]);
+      assert.deepEqual(inhale[2], rest[2]);
+      assert.deepEqual(exhale[2], rest[2]);
+      for (const slices of [rest, inhale, exhale]) {
+        for (let i = 1; i < slices.length; i++) {
+          assert.ok(Math.abs(slices[i - 1][5] + slices[i - 1][7] - slices[i][5]) < 1e-10);
+        }
+      }
+      assert.deepEqual(draw(api, name, { facing, time: 4 * quarter }), rest);
+      assert.equal(draw(api, name, { facing, time: quarter, state: 2 }).length, 1);
+      assert.equal(draw(api, name, { facing, time: quarter, state: 7 }).length, 1);
+      assert.equal(draw(reduced, name, { facing, time: 0 }).length, 1);
+      assert.deepEqual(draw(reduced, name, { facing, time: quarter }), draw(reduced, name, { facing, time: 0 }));
+    }
+  }
+});
