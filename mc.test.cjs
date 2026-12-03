@@ -23,10 +23,10 @@ test('invalid saves and unavailable storage do not break a new session',()=>{
   session.restoreUnit(h,{stats:{strength:-9,vitality:999},skillbook:{basic:{level:999,gem:'wrong'}}},rules);assert.equal(h.stats.strength,5);assert.equal(h.skillbook.basic.level,1);
 });
 function boot(options={}){
-  const elements=new Map(),ctx=new Proxy({},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});let frame,data=null;
+  const elements=new Map(),ctx=new Proxy({},{get:(o,k)=>o[k]??(()=>{}),set:(o,k,v)=>(o[k]=v,true)});let frame,data=options.saved ? JSON.stringify(options.saved) : null;
   function element(id){if(options.omitDerived&&id==='derived-stats')return null;if(!elements.has(id))elements.set(id,{hidden:!['game','game-shell'].includes(id),checked:true,value:'',style:{},events:{},classList:{add(){},remove(){},toggle(){}},addEventListener(k,v){this.events[k]=v;},setAttribute(){},focus(){},append(){},replaceChildren(){},getContext:()=>ctx,getBoundingClientRect:()=>({left:0,top:0,width:1280,height:800})});return elements.get(id);}
   const math=Object.create(Math);math.random=()=>0;
-  const sandbox={MCServerConfig:options.config?{state:options.config}:undefined,Math:math,MCInventory:require('./mc-inventory.js'),IsoCombat:rules,IsoMovement:require('./movement.js'),MCWorld:nav,MCScenes,MCSession:session,MCSprites:{draw:()=>true,direction:()=>0},
+  const sandbox={MCServerConfig:options.config?{state:options.config}:undefined,Math:math,MCInventory:require('./mc-inventory.js'),IsoCombat:rules,IsoMovement:require('./movement.js'),MCWorld:nav,MCScenes,MCSession:session,MCSprites:{draw:options.draw || (()=>true),direction:()=>0},
     localStorage:{getItem:()=>data,setItem:(_,v)=>data=v},document:{getElementById:element,createElement:()=>element(Symbol()),addEventListener(){}},window:{matchMedia:()=>({matches:false}),addEventListener(){},devicePixelRatio:1},navigator:{},ResizeObserver:class{observe(){}},requestAnimationFrame:f=>frame=f,console};
   vm.runInNewContext(fs.readFileSync('mc-game.js','utf8'),sandbox);let time=0;return{api:sandbox.MCClient,$:element,tick:(n=1)=>{for(let i=0;i<n;i++){time+=50;frame(time);}},saved:()=>JSON.parse(data)};
 }
@@ -101,4 +101,35 @@ test('duplicate socket rejection keeps the bag and skill unchanged, while differ
 test('walking keeps both windows open and equipment survives reload without affecting stats',()=>{
  const a=boot(),$=a.$;a.tick();$('attributes-toggle').events.click();$('inventory-toggle').events.click();$('game').events.pointerdown({button:0,clientX:650,clientY:450});a.tick(60);assert.equal($('attributes-panel').hidden,false);assert.equal($('inventory-panel').hidden,false);
  a.api.bag.grantStarter();const item=a.api.bag.items.find(i=>i.type==='starter_sword'),before=JSON.stringify(a.api.hero.stats);assert.equal(a.api.equipInventoryItem(item.id,'Arma 1'),true);assert.equal(a.saved().inventory.equipped['Arma 1'],'starter_sword');assert.equal(JSON.stringify(a.api.hero.stats),before);assert.equal(a.api.unequipItem('Arma 1'),true);assert.equal(a.api.bag.count('starter_sword'),1);
+});
+
+test('Atirador Arcano saves immediately and uses its sprites for walking and magic after reload', () => {
+  const visual = 'atirador-arcano';
+  const original = boot();
+  original.$('hero-visual').value = visual;
+  original.$('hero-visual').events.change();
+  assert.equal(original.saved().visuals.hero, visual);
+  assert.equal(original.saved().visuals.helper, 'female');
+
+  const states = new Set();
+  const app = boot({
+    saved: original.saved(),
+    draw(_ctx, model, _point, options) {
+      if (model === visual) states.add(options.state);
+      return true;
+    }
+  });
+  const $ = app.$;
+  assert.equal($('hero-visual').value, visual);
+  app.tick();
+  assert.ok(states.has(0), 'idle uses the selected model');
+  $('travel').events.click();
+  app.tick(2);
+  $('game').events.pointerdown({button:0,clientX:330,clientY:400});
+  app.tick(120);
+  assert.ok(states.has(2), 'walking uses the selected model');
+  $('skill-attack').events.click();
+  $('basic-attack').events.click();
+  app.tick(100);
+  assert.ok(states.has(7), 'casting uses the selected model');
 });

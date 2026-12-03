@@ -11,6 +11,10 @@
   const bag = globalThis.MCInventory?.create(session.raw?.inventory,session.state.potions);
   if (session.raw?.scene) world.switchScene(session.raw.scene);
   const characterVisuals = { hero: 'male', helper: 'female', enemy: 'mushroom', 'enemy-back': 'mushroom' };
+  const visualChoices = {
+    hero: ['male', 'female', 'atirador-arcano', 'rectangle'],
+    helper: ['male', 'female', 'mushroom', 'rectangle']
+  };
   let walking = false, walkFacing = 0, hoveredEnemy = null;
   const helperConfig = { enabled: true, formation: 'front' }, statControls = [];
   const actorLabels = { hero: ['battle-hero', 'battle-hero-health', 'battle-hero-text'], helper: ['battle-helper', 'battle-helper-health', 'battle-helper-text'], enemy: ['enemy-target', 'battle-enemy-health', 'battle-enemy-text'], 'enemy-back': ['enemy-back-target', 'battle-enemy-back-health', 'battle-enemy-back-text'] };
@@ -24,7 +28,10 @@
     const c = MCWorld.nearest(world.scene.collision, session.raw.position, 4);
     if (c) player = { x: (c.x+.5)*20, y: (c.y+.5)*20 };
   }
-  if (session.raw?.visuals) for (const id of ['hero','helper']) if ((id==='helper'?['male','female','mushroom','rectangle']:['male','female','rectangle']).includes(session.raw.visuals[id])) characterVisuals[id] = session.raw.visuals[id];
+  for (const [id, choices] of Object.entries(visualChoices)) {
+    const savedVisual = session.raw?.visuals?.[id];
+    if (choices.includes(savedVisual)) characterVisuals[id] = savedVisual;
+  }
   if (session.raw?.formation === 'back') helperConfig.formation = 'back';
   if (typeof session.raw?.helperEnabled === 'boolean') helperConfig.enabled = session.raw.helperEnabled;
   let encounterDistance = 0, saveAge = 0, pendingInteraction = null;
@@ -232,7 +239,14 @@
     resources(); showLog(['O grupo retornou ao centro.', 'Vida e mana de ambos completamente recuperadas.']);
   }
   $('rest').addEventListener('click', rest);
-  for (const id of ['hero', 'helper']) $(id + '-visual').addEventListener('change', () => { characterVisuals[id] = $(id + '-visual').value; });
+  for (const id of Object.keys(visualChoices)) {
+    const select = $(id + '-visual');
+    select.addEventListener('change', () => {
+      if (!visualChoices[id].includes(select.value)) return;
+      characterVisuals[id] = select.value;
+      save();
+    });
+  }
   const panelToggles={'attributes-panel':'attributes-toggle','helper-panel':'helper-toggle','skills-panel':'skills-toggle','inventory-panel':'inventory-toggle','quests-panel':'quests-toggle','settings-panel':'settings-toggle'};
   let openPanels=[];
   function closePanel(id){$(id).hidden=true;const toggle=panelToggles[id];if(toggle)$(toggle).setAttribute('aria-expanded','false');openPanels=openPanels.filter(p=>p!==id);}

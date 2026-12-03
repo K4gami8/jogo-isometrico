@@ -2,28 +2,29 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="mc-client-version" content="8.9.2" />
+  <meta name="mc-client-version" content="8.9.3" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>MC Moderno — cliente de teste</title>
   <meta name="theme-color" content="#192b25" />
   <link rel="manifest" href="manifest.webmanifest" />
   <link rel="icon" href="icon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css?v=8.9.2" />
-  <link rel="stylesheet" href="mc.css?v=8.9.2" /><link rel="stylesheet" href="mc-original-ui.css?v=8.9.2" /><link rel="stylesheet" href="mc-skin-ui.css?v=8.9.2" /><link rel="stylesheet" href="mc-redesign.css?v=8.9.2" />
-  <script src="movement.js?v=8.9.2" defer></script>
-  <script src="mc-config.js?v=8.9.2" defer></script>
-  <script src="combat.js?v=8.9.2" defer></script>
-  <script src="assets/mc-test/manifest.js?v=8.9.2" defer></script>
-  <script src="assets/mc-world/sprites.js?v=8.9.2" defer></script>
-  <script src="assets/mc-world/scenes.js?v=8.9.2" defer></script>
-  <script src="sprites.js?v=8.9.2" defer></script>
-  <script src="mc-world.js?v=8.9.2" defer></script>
-  <script src="mc-session.js?v=8.9.2" defer></script><script src="mc-inventory.js?v=8.9.2" defer></script>
-  <script src="mc-game.js?v=8.9.2" defer></script><script src="mc-original-ui.js?v=8.9.2" defer></script><script src="mc-skin-ui.js?v=8.9.2" defer></script><script src="mc-redesign.js?v=8.9.2" defer></script>
-  <script src="mc-modern-ui.js?v=8.9.2" defer></script>
-  <link rel="stylesheet" href="mc-windows.css?v=8.9.2" />
-  <script src="mc-item-tooltips.js?v=8.9.2" defer></script>
-  <script src="mc-windows.js?v=8.9.2" defer></script>
+  <link rel="stylesheet" href="style.css?v=8.9.3" />
+  <link rel="stylesheet" href="mc.css?v=8.9.3" /><link rel="stylesheet" href="mc-original-ui.css?v=8.9.3" /><link rel="stylesheet" href="mc-skin-ui.css?v=8.9.3" /><link rel="stylesheet" href="mc-redesign.css?v=8.9.3" />
+  <script src="movement.js?v=8.9.3" defer></script>
+  <script src="mc-config.js?v=8.9.3" defer></script>
+  <script src="combat.js?v=8.9.3" defer></script>
+  <script src="assets/mc-test/manifest.js?v=8.9.3" defer></script>
+  <script src="assets/mc-test/atirador-arcano.manifest.js?v=8.9.3" defer></script>
+  <script src="assets/mc-world/sprites.js?v=8.9.3" defer></script>
+  <script src="assets/mc-world/scenes.js?v=8.9.3" defer></script>
+  <script src="sprites.js?v=8.9.3" defer></script>
+  <script src="mc-world.js?v=8.9.3" defer></script>
+  <script src="mc-session.js?v=8.9.3" defer></script><script src="mc-inventory.js?v=8.9.3" defer></script>
+  <script src="mc-game.js?v=8.9.3" defer></script><script src="mc-original-ui.js?v=8.9.3" defer></script><script src="mc-skin-ui.js?v=8.9.3" defer></script><script src="mc-redesign.js?v=8.9.3" defer></script>
+  <script src="mc-modern-ui.js?v=8.9.3" defer></script>
+  <link rel="stylesheet" href="mc-windows.css?v=8.9.3" />
+  <script src="mc-item-tooltips.js?v=8.9.3" defer></script>
+  <script src="mc-windows.js?v=8.9.3" defer></script>
 </head>
 <body>
 <main class="game-shell mc-client" id="game-shell">
@@ -93,7 +94,7 @@
   <section id="attributes-panel" class="attributes-panel panel" aria-label="Atributos do personagem" hidden>
     <div class="panel-title"><h2>Atributos</h2><button id="attributes-close" aria-label="Fechar atributos">×</button></div>
     <p>Ajuste livre fora de combate · 1 a 99</p>
-    <label class="visual-option">Visual do Aventureiro<select id="hero-visual"><option value="male">MC · Masculino</option><option value="female">MC · Feminino</option><option value="rectangle">Retângulo de teste</option></select></label>
+    <label class="visual-option">Visual do Aventureiro<select id="hero-visual"><option value="male">MC · Masculino</option><option value="female">MC · Feminino</option><option value="atirador-arcano">Atirador Arcano</option><option value="rectangle">Retângulo de teste</option></select></label>
     <dl id="attributes-list"></dl><p id="derived-stats"></p><small>Maior Agilidade age primeiro. Empates favorecem os aliados.</small>
   </section>
   <section id="helper-panel" class="attributes-panel panel" aria-label="Configuração do ajudante" hidden>
